@@ -1,3 +1,5 @@
+import 'api_client.dart';
+
 /// The two languages the app supports.
 enum AppLanguage { english, bengali }
 
@@ -8,6 +10,7 @@ class AppStrings {
   final AppLanguage language;
 
   bool get isBengali => language == AppLanguage.bengali;
+  String get code => isBengali ? 'bn' : 'en';
   String _t(String en, String bn) => isBengali ? bn : en;
 
   String get appName => 'Nbot AI';
@@ -18,12 +21,50 @@ class AppStrings {
   String get assistant => _t('AI Assistant', 'এআই সহকারী');
   String get switchLanguage => _t('বাংলা', 'English');
 
+  // Server status
   String get serverChecking => _t('Checking server…', 'সার্ভার যাচাই হচ্ছে…');
   String get serverOnline => _t('Server connected', 'সার্ভার সংযুক্ত');
   String get serverOffline =>
       _t('Server not reachable', 'সার্ভারে সংযোগ করা যাচ্ছে না');
   String get retry => _t('Retry', 'আবার চেষ্টা করুন');
 
+  // Sign in / sign up
+  String get tagline => _t('Your personal life and finance assistant',
+      'আপনার ব্যক্তিগত জীবন ও অর্থ সহকারী');
+  String get signIn => _t('Sign in', 'সাইন ইন');
+  String get signUp => _t('Create account', 'অ্যাকাউন্ট খুলুন');
+  String get signOut => _t('Sign out', 'সাইন আউট');
+  String get name => _t('Name', 'নাম');
+  String get email => _t('Email', 'ইমেইল');
+  String get password => _t('Password', 'পাসওয়ার্ড');
+  String get confirmPassword => _t('Confirm password', 'পাসওয়ার্ড আবার লিখুন');
+  String get noAccount => _t("Don't have an account? Create one", 'অ্যাকাউন্ট নেই? নতুন খুলুন');
+  String get haveAccount => _t('Already have an account? Sign in', 'অ্যাকাউন্ট আছে? সাইন ইন করুন');
+  String hello(String name) => _t('Hello, $name', 'হ্যালো, $name');
+
+  // Validation
+  String get nameRequired => _t('Enter your name', 'আপনার নাম লিখুন');
+  String get emailInvalid => _t('Enter a valid email', 'সঠিক ইমেইল লিখুন');
+  String get passwordTooShort =>
+      _t('Use at least 8 characters', 'কমপক্ষে ৮ অক্ষর ব্যবহার করুন');
+  String get passwordRequired => _t('Enter your password', 'পাসওয়ার্ড লিখুন');
+  String get passwordsDontMatch => _t("Passwords don't match", 'পাসওয়ার্ড মিলছে না');
+
+  // Errors from the server
+  String apiError(ApiException e) => switch (e.kind) {
+        ApiErrorKind.network => _t("Can't reach the server. Check your connection.",
+            'সার্ভারে সংযোগ করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখুন।'),
+        ApiErrorKind.unauthorized =>
+          _t('Wrong email or password', 'ইমেইল বা পাসওয়ার্ড ভুল'),
+        ApiErrorKind.conflict => _t('An account with this email already exists',
+            'এই ইমেইলে আগেই একটি অ্যাকাউন্ট আছে'),
+        ApiErrorKind.validation =>
+          _t('Please check the details you entered', 'আপনার দেওয়া তথ্য আবার দেখুন'),
+        ApiErrorKind.server =>
+          _t('Something went wrong. Please try again.', 'কিছু ভুল হয়েছে। আবার চেষ্টা করুন।'),
+      };
+
+  // Placeholders for later steps
   String get comingSoon =>
       _t('This screen is built in a later step.', 'এই স্ক্রিনটি পরের ধাপে তৈরি হবে।');
   String get tasksSoon => _t('Add and track your tasks here (step 3).',

@@ -9,11 +9,26 @@ Your personal task and finance assistant: an Android app (Flutter) with a FastAP
 
 ## Status
 
-Step 1 of 7 done: app skeleton with 5 tabs, light/dark theme, English/Bengali switch, and a backend health check.
+Step 2 of 7 done:
+
+- Step 1: app skeleton with 5 tabs, light/dark theme, English/Bengali switch, backend health check
+- Step 2: PostgreSQL database (6 tables, 15 built-in categories in English and Bengali), sign up, sign in, sign out; the token is kept in Android secure storage
 
 ## Run it on Windows
 
-You need Flutter, Android Studio (with an emulator) and Python 3.12 installed. Check with `flutter doctor` and `py -3.12 --version`.
+You need Flutter, Android Studio (with an emulator), Python 3.12 and PostgreSQL installed. Check with `flutter doctor` and `py -3.12 --version`.
+
+### 0. Create the database (once)
+
+Install PostgreSQL 17 from https://www.postgresql.org/download/windows/ and remember the password you set for the `postgres` user.
+Open **SQL Shell (psql)** from the Start menu, press Enter for the defaults, type that password, then run:
+
+```sql
+CREATE USER nbot WITH PASSWORD 'nbot';
+CREATE DATABASE nbot OWNER nbot;
+```
+
+(`nbot` / `nbot` is fine on your own PC. Use a strong password anywhere else and put it in `DATABASE_URL`.)
 
 ### 1. Start the backend
 
@@ -25,13 +40,18 @@ py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 copy .env.example .env
+alembic upgrade head
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+Open `.env` in a text editor and set `JWT_SECRET` to a random value
+(`py -3.12 -c "import secrets; print(secrets.token_urlsafe(48))"` prints one).
+`alembic upgrade head` creates the tables; run it again whenever a later step adds a migration.
 
 If PowerShell refuses to run `Activate.ps1`, run this once:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
-Open http://localhost:8000/api/v1/health in your browser. You should see `{"status":"ok",...}`.
+Open http://localhost:8000/api/v1/health in your browser. You should see `{"status":"ok","database":"ok",...}`. If `database` is not ok, check `DATABASE_URL` in `.env`.
 The interactive API docs are at http://localhost:8000/docs.
 
 ### 2. Run the app
@@ -44,7 +64,8 @@ flutter pub get
 flutter run --dart-define-from-file=env/dev.json
 ```
 
-The Home tab should show a green dot and "Server connected". Stop the backend and tap Retry to see the "Server not reachable" state.
+You'll see the sign-in screen. Tap **Create account**, fill it in, and the app opens on Home with "Hello, your name" and a green "Server connected" dot.
+Close and reopen the app: you stay signed in. Use the ⋮ menu → **Sign out** to sign out.
 
 ### 3. Run the tests
 

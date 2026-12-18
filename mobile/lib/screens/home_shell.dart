@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api_client.dart';
+import '../core/auth_controller.dart';
 import '../core/strings.dart';
 import 'home_screen.dart';
 import 'placeholder_screen.dart';
@@ -12,12 +13,14 @@ class HomeShell extends StatefulWidget {
     super.key,
     required this.strings,
     required this.api,
-    required this.onToggleLanguage,
+    required this.auth,
+    required this.languageButton,
   });
 
   final AppStrings strings;
   final ApiClient api;
-  final VoidCallback onToggleLanguage;
+  final AuthController auth;
+  final Widget languageButton;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -35,17 +38,26 @@ class _HomeShellState extends State<HomeShell> {
       appBar: AppBar(
         title: Text(_index == 0 ? s.appName : titles[_index]),
         actions: [
-          TextButton(
-            key: const Key('language-toggle'),
-            onPressed: widget.onToggleLanguage,
-            child: Text(s.switchLanguage),
+          widget.languageButton,
+          PopupMenuButton<String>(
+            key: const Key('account-menu'),
+            onSelected: (value) {
+              if (value == 'sign-out') widget.auth.signOut();
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                key: const Key('sign-out'),
+                value: 'sign-out',
+                child: Text(s.signOut),
+              ),
+            ],
           ),
         ],
       ),
       body: IndexedStack(
         index: _index,
         children: [
-          HomeScreen(strings: s, api: widget.api),
+          HomeScreen(strings: s, api: widget.api, userName: widget.auth.user?.name ?? ''),
           PlaceholderScreen(message: s.tasksSoon, note: s.comingSoon),
           PlaceholderScreen(message: s.financeSoon, note: s.comingSoon),
           PlaceholderScreen(message: s.insightsSoon, note: s.comingSoon),

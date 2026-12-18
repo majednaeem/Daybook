@@ -4,12 +4,18 @@ import '../core/api_client.dart';
 import '../core/strings.dart';
 import '../core/theme.dart';
 
-/// Dashboard. In step 1 it only shows whether the backend is reachable.
+/// Dashboard. For now it greets the user and shows whether the backend is reachable.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, required this.strings, required this.api});
+  const HomeScreen({
+    super.key,
+    required this.strings,
+    required this.api,
+    required this.userName,
+  });
 
   final AppStrings strings;
   final ApiClient api;
+  final String userName;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -43,6 +49,10 @@ class _HomeScreenState extends State<HomeScreen> {
     return ListView(
       padding: const EdgeInsets.all(Gap.md),
       children: [
+        Text(s.hello(widget.userName),
+            key: const Key('greeting'),
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+        const SizedBox(height: Gap.md),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(Gap.md),
