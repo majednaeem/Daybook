@@ -97,3 +97,23 @@ def test_users_cannot_see_or_change_each_others_tasks(client, register):
     # still there and unchanged for the owner
     mine = client.get("/api/v1/tasks", headers=auth(naeem)).json()
     assert mine[0]["is_done"] is False
+
+
+def test_due_time_is_kept_with_a_date_and_dropped_without(client, register):
+    token, _ = register()
+    h = {"Authorization": f"Bearer {token}"}
+    t = client.post("/api/v1/tasks", headers=h, json={"title": "Bus", "due_date": "2026-12-19", "due_time": "12:20"}).json()
+    assert t["due_time"] == "12:20:00"
+    no_day = client.post("/api/v1/tasks", headers=h, json={"title": "X", "due_time": "09:00"}).json()
+    assert no_day["due_time"] is None
+    cleared = client.patch(f"/api/v1/tasks/{t['id']}", headers=h, json={"due_date": None}).json()
+    assert cleared["due_time"] is None
+
+
+def test_change_my_name(client, register):
+    token, _ = register()
+    h = {"Authorization": f"Bearer {token}"}
+    r = client.patch("/api/v1/auth/me", headers=h, json={"name": "  Naeem  "})
+    assert r.status_code == 200 and r.json()["name"] == "Naeem"
+    assert client.get("/api/v1/auth/me", headers=h).json()["name"] == "Naeem"
+    assert client.patch("/api/v1/auth/me", headers=h, json={"name": " "}).status_code == 422

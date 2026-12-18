@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nbot_ai/core/api_client.dart';
+import 'package:nbot_ai/core/reminders.dart';
 
 String monthParamOf(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}';
 
@@ -26,14 +27,18 @@ class FakeBackend {
 
   // ---------- tasks ----------
   final tasks = <Map<String, dynamic>>[];
+  Map<String, dynamic>? lastTaskBody;
+  Map<String, dynamic> me = Map.of(fakeUser);
   int _nextId = 1;
 
-  Map<String, dynamic> addTask(String title, {String priority = 'medium', String? due, bool done = false}) {
+  Map<String, dynamic> addTask(String title,
+      {String priority = 'medium', String? due, String? time, bool done = false}) {
     final t = {
       'id': 'task-${_nextId++}',
       'title': title,
       'priority': priority,
       'due_date': due,
+      'due_time': due == null || time == null ? null : '$time:00',
       'is_done': done,
       'created_at': '2026-12-18T10:00:00Z',
     };
@@ -52,7 +57,9 @@ class FakeBackend {
     }
     if (path.endsWith('/tasks') && r.method == 'POST') {
       final b = jsonDecode(r.body) as Map<String, dynamic>;
-      return _json(201, addTask(b['title'] as String, priority: b['priority'] as String, due: b['due_date'] as String?));
+      lastTaskBody = b;
+      return _json(201,
+          addTask(b['title'] as String, priority: b['priority'] as String, due: b['due_date'] as String?, time: b['due_time'] as String?));
     }
     final id = path.split('/').last;
     final i = tasks.indexWhere((t) => t['id'] == id);
@@ -243,9 +250,9 @@ class FakeBackend {
     final moneyResponse = _handleMoney(r);
     if (moneyResponse != null) return moneyResponse;
     if (path.endsWith('/auth/me')) {
-      return r.headers['Authorization'] == 'Bearer good-token'
-          ? _json(200, fakeUser)
-          : _json(401, {'detail': 'Not signed in'});
+      if (r.headers['Authorization'] != 'Bearer good-token') return _json(401, {'detail': 'Not signed in'});
+      if (r.method == 'PATCH') me = {...me, ...(jsonDecode(r.body) as Map<String, dynamic>)};
+      return _json(200, me);
     }
     if (path.endsWith('/auth/owner')) {
       final body = jsonDecode(r.body) as Map<String, dynamic>;
@@ -266,6 +273,7 @@ class FakeBackend {
 
 /// Tests run on a phone-sized screen (390 × 844), like the real app.
 void usePhoneScreen(WidgetTester tester) {
+  Reminders.enabled = false; // no phone in tests
   tester.view.physicalSize = const Size(1170, 2532);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);

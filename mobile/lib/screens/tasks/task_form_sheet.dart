@@ -11,12 +11,14 @@ class TaskFormResult {
     required this.title,
     required this.priority,
     required this.dueDate,
+    this.dueTime,
     this.delete = false,
   });
 
   final String title;
   final Priority priority;
   final DateTime? dueDate;
+  final String? dueTime; // "12:20" reminder time
   final bool delete;
 }
 
@@ -47,6 +49,18 @@ class _TaskFormState extends State<_TaskForm> {
   late final _title = TextEditingController(text: widget.task?.title ?? '');
   late Priority _priority = widget.task?.priority ?? Priority.medium;
   late DateTime? _dueDate = widget.task?.dueDate;
+  late String? _dueTime = widget.task?.dueTime;
+
+  Future<void> _pickTime() async {
+    final parts = (_dueTime ?? '09:00').split(':');
+    final picked = await showTimePicker(
+        context: context, initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
+    if (picked == null) return;
+    setState(() {
+      _dueTime = hhmm(picked.hour, picked.minute);
+      _dueDate ??= dateOnly(DateTime.now());
+    });
+  }
 
   bool get _isEditing => widget.task != null;
 
@@ -73,6 +87,7 @@ class _TaskFormState extends State<_TaskForm> {
       title: _title.text.trim(),
       priority: _priority,
       dueDate: _dueDate,
+      dueTime: _dueDate == null ? null : _dueTime,
     ));
   }
 
@@ -145,21 +160,35 @@ class _TaskFormState extends State<_TaskForm> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
+                  child: OutlinedButton.icon(
                     key: const Key('pick-date'),
                     onPressed: _pickDate,
-                    child: Text(_dueDate == null
-                        ? s.pickDate
-                        : '${s.dueDate}: ${friendlyDate(_dueDate!, s)}'),
+                    icon: const Icon(Icons.event_outlined, size: 18),
+                    label: Text(_dueDate == null ? s.pickDate : friendlyDate(_dueDate!, s)),
                   ),
                 ),
-                if (_dueDate != null)
-                  TextButton(
-                    onPressed: () => setState(() => _dueDate = null),
-                    child: Text(s.removeDate),
+                const SizedBox(width: Gap.sm),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('pick-time'),
+                    onPressed: _pickTime,
+                    icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                    label: Text(_dueTime == null ? s.remindAt : friendlyTime(_dueTime!, s)),
                   ),
+                ),
               ],
             ),
+            if (_dueDate != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => setState(() {
+                    _dueDate = null;
+                    _dueTime = null;
+                  }),
+                  child: Text(s.removeDate),
+                ),
+              ),
             const SizedBox(height: Gap.lg),
             FilledButton(
               key: const Key('save-task'),

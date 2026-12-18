@@ -31,9 +31,15 @@ class AuthFrame extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(title, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  // The DayBook logo (it already shows the name).
+                  Center(
+                    child: Image.asset('assets/branding/daybook_logo.png',
+                        height: 150, semanticLabel: title, excludeFromSemantics: false),
+                  ),
+                  const SizedBox(height: Gap.md),
                   const SizedBox(height: Gap.xs),
                   Text(subtitle,
+                      textAlign: TextAlign.center,
                       style: text.bodyMedium
                           ?.copyWith(color: Theme.of(context).colorScheme.outline)),
                   const SizedBox(height: Gap.lg),

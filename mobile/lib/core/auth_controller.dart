@@ -72,6 +72,12 @@ class AuthController extends ChangeNotifier {
   }
 
   /// Saves a new server address and tries again with it.
+  /// Saves a new name for the owner (shown as "Hello, Naeem").
+  Future<void> rename(String name) async {
+    user = await api.updateProfile(name: name);
+    notifyListeners();
+  }
+
   Future<void> changeServer(String url) async {
     api.baseUrl = url;
     await tokenStore.writeServerUrl(url);

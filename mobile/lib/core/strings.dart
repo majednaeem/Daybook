@@ -15,7 +15,7 @@ class AppStrings {
   String get code => isBengali ? 'bn' : 'en';
   String _t(String en, String bn) => isBengali ? bn : en;
 
-  String get appName => 'Nbot AI';
+  String get appName => 'DayBook';
   String get home => _t('Home', 'হোম');
   String get tasks => _t('Tasks', 'কাজ');
   String get finance => _t('Money', 'টাকা');
@@ -23,6 +23,8 @@ class AppStrings {
   String get addNew => _t('Add new', 'নতুন যোগ করুন');
   String get savedOk => _t('Saved ✓', 'সেভ হয়েছে ✓');
   String get settings => _t('Settings', 'সেটিংস');
+  String get yourName => _t('Your name', 'আপনার নাম');
+  String get nameRequired => _t('Write your name', 'আপনার নাম লিখুন');
   String get insights => _t('Insights', 'বিশ্লেষণ');
   String get assistant => _t('AI Assistant', 'এআই সহকারী');
   String get switchLanguage => _t('বাংলা', 'English');
@@ -107,6 +109,11 @@ class AppStrings {
   String get noDueDate => _t('No due date', 'তারিখ নেই');
   String get pickDate => _t('Pick a date', 'তারিখ বাছুন');
   String get removeDate => _t('Remove date', 'তারিখ সরান');
+  String get remindAt => _t('Remind me at', 'কখন মনে করাবো');
+  String get noReminder => _t('No reminder', 'রিমাইন্ডার নেই');
+  String get reminderTitle => _t('DayBook reminder', 'DayBook রিমাইন্ডার');
+  String get reminderHint => _t('Your phone will remind you at this time, even if the app is closed.',
+      'অ্যাপ বন্ধ থাকলেও এই সময়ে ফোন আপনাকে মনে করিয়ে দেবে।');
   String get save => _t('Save', 'সেভ করুন');
   String get cancel => _t('Cancel', 'বাতিল');
   String get delete => _t('Delete', 'মুছুন');
@@ -168,8 +175,8 @@ class AppStrings {
   }
   String get spent => _t('spent', 'খরচ');
   String get seeAll => _t('See all', 'সব দেখুন');
-  String get askExample => _t('Ask Nbot: "How much did I spend on food this month?"',
-      'Nbot-কে জিজ্ঞেস করুন: "এই মাসে খাবারে কত খরচ হলো?"');
+  String get askExample => _t('Ask DayBook AI: "How much did I spend on food this month?"',
+      'DayBook AI-কে জিজ্ঞেস করুন: "এই মাসে খাবারে কত খরচ হলো?"');
   String get thisMonth => _t('This month', 'এই মাস');
   String get todayTasks => _t("Today's tasks", 'আজকের কাজ');
   String get nothingDueToday =>
@@ -190,9 +197,9 @@ class AppStrings {
   List<String> get chatSuggestions => isBengali
       ? const ['এই মাসে কত খরচ হলো?', 'এই সপ্তাহে কোন কাজ বাকি?', 'আজ রিকশায় ৫০ টাকা খরচ']
       : const ['How much did I spend this month?', 'What tasks are due this week?', 'Add 50 taka rickshaw today'];
-  String get askNbot => _t('Ask Nbot…', 'Nbot-কে জিজ্ঞেস করুন…');
+  String get askAi => _t('Ask DayBook AI…', 'DayBook AI-কে জিজ্ঞেস করুন…');
   String get send => _t('Send', 'পাঠান');
-  String get thinking => _t('Nbot is thinking…', 'Nbot ভাবছে…');
+  String get thinking => _t('DayBook AI is thinking…', 'DayBook AI ভাবছে…');
   String get chatWelcome => _t(
       'Hi! Ask me about your money or tasks. For example:\n"How much did I spend on food this month?"\n"Add 120 taka for rickshaw today"\n"What tasks are due this week?"',
       'হ্যালো! আপনার টাকা বা কাজ নিয়ে জিজ্ঞেস করুন। যেমন:\n"এই মাসে খাবারে কত খরচ হলো?"\n"আজ রিকশায় ১২০ টাকা খরচ যোগ করো"\n"এই সপ্তাহে কোন কাজগুলো বাকি?"');
@@ -207,8 +214,8 @@ class AppStrings {
   // Server address
   String get serverAddress => _t('Server address', 'সার্ভারের ঠিকানা');
   String get serverAddressHelp => _t(
-      'The address of the computer running the Nbot server, like http://192.168.0.105:8000',
-      'যে কম্পিউটারে Nbot সার্ভার চলছে তার ঠিকানা, যেমন http://192.168.0.105:8000');
+      'The address of the computer running the DayBook server, like http://192.168.0.105:8000',
+      'যে কম্পিউটারে DayBook সার্ভার চলছে তার ঠিকানা, যেমন http://192.168.0.105:8000');
   String get serverAddressInvalid =>
       _t('Start with http:// or https://', 'http:// বা https:// দিয়ে শুরু করুন');
   String get changeServer => _t('Change server address', 'সার্ভারের ঠিকানা বদলান');

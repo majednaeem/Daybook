@@ -14,7 +14,7 @@ Future<FakeBackend> _start(WidgetTester tester, {void Function(FakeBackend)? set
   final backend = FakeBackend();
   setup?.call(backend);
   usePhoneScreen(tester);
-  await tester.pumpWidget(NbotApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
+  await tester.pumpWidget(DayBookApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
   await tester.pumpAndSettle();
   if (tab == 'Insights') {
     await tester.tap(find.byKey(const Key('tab-2')));
@@ -155,7 +155,7 @@ void main() {
     final store = MemoryTokenStore();
     final api = backend.client();
     usePhoneScreen(tester);
-  await tester.pumpWidget(NbotApp(apiClient: api, tokenStore: store));
+  await tester.pumpWidget(DayBookApp(apiClient: api, tokenStore: store));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('change-server')));
     await tester.pumpAndSettle();

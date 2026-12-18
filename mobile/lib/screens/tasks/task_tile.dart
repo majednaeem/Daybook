@@ -30,6 +30,7 @@ class TaskTile extends StatelessWidget {
         overdue
             ? '${strings.overdue} · ${friendlyDate(task.dueDate!, strings)}'
             : friendlyDate(task.dueDate!, strings),
+      if (task.dueDate != null && task.dueTime != null) '⏰ ${friendlyTime(task.dueTime!, strings)}',
     ];
 
     return InkWell(
@@ -120,11 +121,12 @@ class FocusTaskCard extends StatelessWidget {
     final c = context.nb;
     final s = strings;
     final overdue = task.isOverdue(DateTime.now());
-    final when = task.dueDate == null
+    final day = task.dueDate == null
         ? s.noDueDate
         : overdue
             ? '${s.overdue} · ${friendlyDate(task.dueDate!, s)}'
             : friendlyDate(task.dueDate!, s);
+    final when = task.dueDate != null && task.dueTime != null ? '$day · ${friendlyTime(task.dueTime!, s)}' : day;
     return Material(
       color: c.ink,
       borderRadius: BorderRadius.circular(20),

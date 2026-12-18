@@ -120,6 +120,13 @@ class ApiClient {
     return User.fromJson(body as Map<String, dynamic>);
   }
 
+  /// Change your name (or language) on the server.
+  Future<User> updateProfile({String? name, String? language}) async {
+    final body = await _send(() => _http.patch(_uri('/auth/me'),
+        headers: _headers, body: jsonEncode({'name': ?name, 'language': ?language})));
+    return User.fromJson(body as Map<String, dynamic>);
+  }
+
   // ---------- Tasks ----------
 
   /// done: null = all, false = open, true = finished.
@@ -133,6 +140,7 @@ class ApiClient {
     required String title,
     required Priority priority,
     DateTime? dueDate,
+    String? dueTime, // "12:20"
   }) async {
     final body = await _send(() => _http.post(
           _uri('/tasks'),
@@ -141,6 +149,7 @@ class ApiClient {
             'title': title,
             'priority': priority.name,
             'due_date': dueDate == null ? null : isoDate(dueDate),
+            'due_time': dueDate == null ? null : dueTime,
           }),
         ));
     return Task.fromJson(body as Map<String, dynamic>);
@@ -153,6 +162,8 @@ class ApiClient {
     Priority? priority,
     DateTime? dueDate,
     bool clearDueDate = false,
+    String? dueTime,
+    bool clearDueTime = false,
     bool? isDone,
   }) async {
     final changes = <String, dynamic>{
@@ -160,6 +171,8 @@ class ApiClient {
       if (priority != null) 'priority': priority.name,
       if (dueDate != null) 'due_date': isoDate(dueDate),
       if (clearDueDate) 'due_date': null,
+      'due_time': ?dueTime,
+      if (clearDueTime) 'due_time': null,
       'is_done': ?isDone,
     };
     final body = await _send(() =>

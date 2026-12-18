@@ -19,7 +19,7 @@ from app.assistant import (
 )
 from app.models import User
 
-logger = logging.getLogger("nbot.assistant")
+logger = logging.getLogger("daybook.assistant")
 
 # Reasons Gemini stops without a usable answer because of its safety rules.
 _BLOCKED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"}

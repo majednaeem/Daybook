@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Nbot's own colours: warm paper background, white cards, dark ink,
+/// DayBook's colours: warm paper background, white cards, dark ink,
 /// green for money coming in, coral for money going out, amber for the + button.
 @immutable
-class NbotColors extends ThemeExtension<NbotColors> {
-  const NbotColors({
+class DayBookColors extends ThemeExtension<DayBookColors> {
+  const DayBookColors({
     required this.background,
     required this.card,
     required this.line,
@@ -39,61 +39,52 @@ class NbotColors extends ThemeExtension<NbotColors> {
   /// Text drawn on top of [ink] (dark buttons, your chat bubbles).
   Color get onInk => background;
 
-  static const light = NbotColors(
-    background: Color(0xFFF4F0E8),
+  /// Colours taken from the DayBook logo: navy ink, logo blue, money green, coin gold.
+  static const light = DayBookColors(
+    background: Color(0xFFF4F6FB),
     card: Color(0xFFFFFFFF),
-    line: Color(0xFFE8E2D7),
-    soft: Color(0xFFEEE8DD),
-    ink: Color(0xFF1E1C19),
-    muted: Color(0xFF8B8478),
-    green: Color(0xFF1F6B57),
-    greenSoft: Color(0xFFE3EFEA),
-    coral: Color(0xFFD9634A),
-    coralSoft: Color(0xFFF8E6E1),
-    amber: Color(0xFFE9A23B),
-    amberSoft: Color(0xFFFDF1DE),
-    blue: Color(0xFF6C8EBF),
-    stone: Color(0xFFB9B1A3),
+    line: Color(0xFFE3E8F2),
+    soft: Color(0xFFEDF1F7),
+    ink: Color(0xFF0F1F44),
+    muted: Color(0xFF6B7590),
+    green: Color(0xFF17924A),
+    greenSoft: Color(0xFFE2F4E8),
+    coral: Color(0xFFE0533D),
+    coralSoft: Color(0xFFFCE8E4),
+    amber: Color(0xFFF5B21B),
+    amberSoft: Color(0xFFFFF3D3),
+    blue: Color(0xFF2563EB),
+    stone: Color(0xFFB5BDD0),
   );
 
-  static const dark = NbotColors(
-    background: Color(0xFF161512),
-    card: Color(0xFF22201C),
-    line: Color(0xFF34312B),
-    soft: Color(0xFF2C2924),
-    ink: Color(0xFFF1ECE2),
-    muted: Color(0xFF9C9588),
-    green: Color(0xFF5DB896),
-    greenSoft: Color(0xFF1F3530),
-    coral: Color(0xFFEE8A72),
-    coralSoft: Color(0xFF3A2621),
-    amber: Color(0xFFF0B457),
-    amberSoft: Color(0xFF3A2E1B),
-    blue: Color(0xFF8FADD8),
-    stone: Color(0xFF7D766A),
+  /// The hero card gradient (navy to logo blue).
+  static const heroGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF0F1F44), Color(0xFF1B3F94), Color(0xFF2563EB)],
   );
 
   /// Chart colours for spending categories, in a fixed order.
-  List<Color> get series => [green, amber, coral, blue, stone];
+  List<Color> get series => [blue, green, amber, coral, stone];
 
   @override
-  NbotColors copyWith() => this;
+  DayBookColors copyWith() => this;
 
   @override
-  NbotColors lerp(NbotColors? other, double t) => t < 0.5 ? this : (other ?? this);
+  DayBookColors lerp(DayBookColors? other, double t) => t < 0.5 ? this : (other ?? this);
 }
 
-extension NbotTheme on BuildContext {
-  NbotColors get nb => Theme.of(this).extension<NbotColors>()!;
+extension DayBookTheme on BuildContext {
+  DayBookColors get nb => Theme.of(this).extension<DayBookColors>()!;
 }
 
 class AppTheme {
   AppTheme._();
 
-  static ThemeData light() => _build(Brightness.light, NbotColors.light);
-  static ThemeData dark() => _build(Brightness.dark, NbotColors.dark);
+  /// DayBook always uses its light colours, even when the phone is in dark mode.
+  static ThemeData light() => _build(Brightness.light, DayBookColors.light);
 
-  static ThemeData _build(Brightness brightness, NbotColors c) {
+  static ThemeData _build(Brightness brightness, DayBookColors c) {
     final scheme = ColorScheme.fromSeed(seedColor: c.green, brightness: brightness).copyWith(
       primary: c.ink,
       onPrimary: c.onInk,

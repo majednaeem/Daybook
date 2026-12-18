@@ -20,7 +20,7 @@ from app.deps import get_current_user
 from app.models import ChatMessage, User
 from app.quick_commands import quick_reply, quick_transaction
 
-logger = logging.getLogger("nbot.assistant")
+logger = logging.getLogger("daybook.assistant")
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 

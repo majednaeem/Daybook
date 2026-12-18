@@ -10,18 +10,18 @@ import 'screens/home_shell.dart';
 import 'screens/settings/server_dialog.dart';
 
 /// Root widget: themes, language, and which screen to show for the sign-in state.
-class NbotApp extends StatefulWidget {
-  const NbotApp({super.key, this.apiClient, this.tokenStore});
+class DayBookApp extends StatefulWidget {
+  const DayBookApp({super.key, this.apiClient, this.tokenStore});
 
   /// Injected in tests; real ones are created otherwise.
   final ApiClient? apiClient;
   final TokenStore? tokenStore;
 
   @override
-  State<NbotApp> createState() => _NbotAppState();
+  State<DayBookApp> createState() => _DayBookAppState();
 }
 
-class _NbotAppState extends State<NbotApp> {
+class _DayBookAppState extends State<DayBookApp> {
   late final ApiClient _api = widget.apiClient ?? ApiClient();
   late final AuthController _auth =
       AuthController(api: _api, tokenStore: widget.tokenStore ?? SecureTokenStore());
@@ -83,11 +83,11 @@ class _NbotAppState extends State<NbotApp> {
     };
 
     return MaterialApp(
-      title: 'Nbot AI',
+      title: 'DayBook',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
+      // Always light: the phone's dark mode must not change DayBook's colours.
+      themeMode: ThemeMode.light,
       home: home,
     );
   }

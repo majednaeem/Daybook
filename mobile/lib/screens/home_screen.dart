@@ -1,11 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api_client.dart';
 import '../core/formatting.dart';
 import '../core/models.dart';
 import '../core/strings.dart';
+import '../core/reminders.dart';
 import '../core/theme.dart';
 import 'add/add_sheet.dart';
 
@@ -66,6 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final summary = await widget.api.monthSummary(DateTime.now());
       final open = await widget.api.listTasks(done: false);
+      Reminders.instance.sync(open, title: widget.strings.reminderTitle);
       final today = dateOnly(DateTime.now());
       if (!mounted) return;
       setState(() {
@@ -103,6 +103,8 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           Row(
             children: [
+              Image.asset('assets/branding/daybook_mark.png', width: 46, height: 40, fit: BoxFit.contain),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,62 +139,80 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<Widget> _money(AppStrings s, NbotColors c, MonthSummary m) {
-    final negative = m.balance.startsWith('-');
+  List<Widget> _money(AppStrings s, DayBookColors c, MonthSummary m) {
     final change = _spendingChange();
-    return [
-      Text(s.leftThisMonth(s.monthLong(DateTime.now().month)),
-          style: TextStyle(fontSize: 13, color: c.muted, fontWeight: FontWeight.w500)),
-      const SizedBox(height: 2),
-      Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 10,
-        runSpacing: 4,
-        children: [
-          Text(formatMoney(m.balance, s),
-              key: const Key('sum-balance'),
-              style: TextStyle(
-                  fontSize: 38,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.8,
-                  color: negative ? c.coral : c.ink)),
-          if (change != null) _ChangePill(change: change, strings: s),
-        ],
-      ),
-      if (_trend.length >= 2) ...[
-        const SizedBox(height: 6),
-        GestureDetector(
-          onTap: widget.onOpenFinance,
-          child: SizedBox(
-            height: 120,
-            child: _SpendingChart(
-              key: const Key('home-chart'),
-              trend: _trend,
-              strings: s,
+    const white = Colors.white;
+    final faded = white.withValues(alpha: 0.72);
+    Widget figure(IconData icon, Color tint, String label, String amount, Key key) => Expanded(
+          child: Row(children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: white.withValues(alpha: 0.14), shape: BoxShape.circle),
+              child: Icon(icon, size: 18, color: tint),
             ),
-          ),
-        ),
-      ],
-      const SizedBox(height: 12),
-      Row(
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: TextStyle(fontSize: 12, color: faded)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(amount,
+                      key: key,
+                      style: const TextStyle(color: white, fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ]),
+            ),
+          ]),
+        );
+
+    return [
+      Container(
         key: const Key('home-summary'),
-        children: [
-          Expanded(
-              child: _FigureCard(
-                  label: s.income,
-                  amount: formatMoney(m.income, s),
-                  amountKey: const Key('sum-income'),
-                  color: c.green,
-                  ratio: 1)),
-          const SizedBox(width: 12),
-          Expanded(
-              child: _FigureCard(
-                  label: s.expense,
-                  amount: formatMoney(m.expense, s),
-                  amountKey: const Key('sum-expense'),
-                  color: c.coral,
-                  ratio: _ratio(m.expense, m.income))),
-        ],
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        decoration: BoxDecoration(
+          gradient: DayBookColors.heroGradient,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(color: c.blue.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10)),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Expanded(
+                child: Text(s.leftThisMonth(s.monthLong(DateTime.now().month)),
+                    style: TextStyle(fontSize: 13, color: faded, fontWeight: FontWeight.w500)),
+              ),
+              Icon(Icons.account_balance_wallet_rounded, size: 20, color: c.amber),
+            ]),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(formatMoney(m.balance, s),
+                  key: const Key('sum-balance'),
+                  style: const TextStyle(
+                      fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: white)),
+            ),
+            if (change != null) ...[
+              const SizedBox(height: 6),
+              _ChangePill(change: change, strings: s),
+            ],
+            const SizedBox(height: 16),
+            Container(height: 1, color: white.withValues(alpha: 0.14)),
+            const SizedBox(height: 14),
+            Row(children: [
+              figure(Icons.south_west_rounded, const Color(0xFF7BE0A1), s.income, formatMoney(m.income, s),
+                  const Key('sum-income')),
+              const SizedBox(width: 12),
+              figure(Icons.north_east_rounded, const Color(0xFFFF9C8A), s.expense, formatMoney(m.expense, s),
+                  const Key('sum-expense')),
+            ]),
+          ],
+        ),
       ),
     ];
   }
@@ -206,12 +226,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return ((now - before) / before * 100).round();
   }
 
-  /// Share of expense out of income, for the little bar (display only).
-  double _ratio(String part, String whole) {
-    final w = double.parse(whole);
-    if (w <= 0) return double.parse(part) > 0 ? 1 : 0;
-    return (double.parse(part) / w).clamp(0, 1).toDouble();
-  }
 }
 
 class _StatusLine extends StatelessWidget {
@@ -250,181 +264,20 @@ class _ChangePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.nb;
     // Spending less than last month is good news (green).
     final good = change <= 0;
     final text = strings.spendingVsLastMonth(change);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-          color: good ? c.greenSoft : c.coralSoft, borderRadius: BorderRadius.circular(99)),
+          color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
       child: Text(text,
           style: TextStyle(
-              fontSize: 11.5, fontWeight: FontWeight.w600, color: good ? c.green : c.coral)),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: good ? const Color(0xFF7BE0A1) : const Color(0xFFFFB4A6))),
     );
   }
-}
-
-class _FigureCard extends StatelessWidget {
-  const _FigureCard({
-    required this.label,
-    required this.amount,
-    required this.amountKey,
-    required this.color,
-    required this.ratio,
-  });
-
-  final String label;
-  final String amount;
-  final Key amountKey;
-  final Color color;
-  final double ratio;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.nb;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: TextStyle(fontSize: 12.5, color: c.muted, fontWeight: FontWeight.w500)),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(amount,
-                  key: amountKey, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-            ),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: ratio, minHeight: 5, color: color, backgroundColor: c.soft),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Spending of the last months as a smooth amber line.
-class _SpendingChart extends StatelessWidget {
-  const _SpendingChart({super.key, required this.trend, required this.strings});
-
-  final List<MonthTotals> trend;
-  final AppStrings strings;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.nb;
-    final s = strings;
-    final last = trend.last;
-    return Stack(
-      children: [
-        Positioned.fill(
-          top: 22,
-          bottom: 18,
-          child: CustomPaint(
-            painter: _LinePainter(
-              values: [for (final m in trend) double.parse(m.expense)],
-              line: c.amber,
-              grid: c.line,
-              dotRing: c.background,
-            ),
-          ),
-        ),
-        Positioned(
-          right: 0,
-          top: 0,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-                color: c.card,
-                border: Border.all(color: c.line),
-                borderRadius: BorderRadius.circular(10)),
-            child: Text('${s.monthShort(last.month.month)} · ${formatMoney(last.expense, s)} ${s.spent}',
-                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (final m in trend)
-                Text(s.monthShort(m.month.month), style: TextStyle(fontSize: 10.5, color: c.muted)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LinePainter extends CustomPainter {
-  _LinePainter({required this.values, required this.line, required this.grid, required this.dotRing});
-
-  final List<double> values;
-  final Color line;
-  final Color grid;
-  final Color dotRing;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final top = values.fold<double>(0, math.max);
-    final maxV = top <= 0 ? 1.0 : top * 1.15;
-    final dash = Paint()
-      ..color = grid
-      ..strokeWidth = 1;
-    for (final y in [size.height * 0.3, size.height * 0.7]) {
-      for (double x = 0; x < size.width; x += 7) {
-        canvas.drawLine(Offset(x, y), Offset(x + 3, y), dash);
-      }
-    }
-    final pad = 8.0;
-    final step = (size.width - pad * 2) / (values.length - 1);
-    final points = [
-      for (var i = 0; i < values.length; i++)
-        Offset(pad + i * step, size.height - (values[i] / maxV) * size.height)
-    ];
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (var i = 1; i < points.length; i++) {
-      final a = points[i - 1], b = points[i];
-      final mid = (a.dx + b.dx) / 2;
-      path.cubicTo(mid, a.dy, mid, b.dy, b.dx, b.dy);
-    }
-    final fill = Path.from(path)
-      ..lineTo(points.last.dx, size.height)
-      ..lineTo(points.first.dx, size.height)
-      ..close();
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [line.withValues(alpha: 0.28), line.withValues(alpha: 0)],
-        ).createShader(Offset.zero & size),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = line
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..strokeJoin = StrokeJoin.round,
-    );
-    canvas.drawCircle(points.last, 6, Paint()..color = dotRing);
-    canvas.drawCircle(points.last, 4.5, Paint()..color = line);
-  }
-
-  @override
-  bool shouldRepaint(_LinePainter old) => old.values != values || old.line != line;
 }
 
 class _TodayCard extends StatelessWidget {

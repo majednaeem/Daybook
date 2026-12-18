@@ -24,7 +24,7 @@ from app.assistant import (
 )
 from app.models import User
 
-logger = logging.getLogger("nbot.assistant")
+logger = logging.getLogger("daybook.assistant")
 
 # The app waits 120 seconds; stop well before that.
 TIME_BUDGET_SECONDS = 60

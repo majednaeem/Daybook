@@ -8,7 +8,7 @@ import 'fake_backend.dart';
 
 Future<void> _start(WidgetTester tester, FakeBackend backend, TokenStore store) async {
   usePhoneScreen(tester);
-  await tester.pumpWidget(NbotApp(apiClient: backend.client(), tokenStore: store));
+  await tester.pumpWidget(DayBookApp(apiClient: backend.client(), tokenStore: store));
   await tester.pumpAndSettle();
 }
 
@@ -103,5 +103,19 @@ void main() {
     expect(backend.ownerLanguage, 'bn');
     expect(find.text('হ্যালো, নাঈম'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('tab-1')), matching: find.text('কাজ')), findsOneWidget);
+  });
+
+  testWidgets('change your name from the menu', (tester) async {
+    final backend = FakeBackend();
+    await _start(tester, backend, MemoryTokenStore('good-token'));
+    await tester.tap(find.byKey(const Key('account-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('name-menu')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('name-field')), 'Naeem Islam');
+    await tester.tap(find.byKey(const Key('name-save')));
+    await tester.pumpAndSettle();
+    expect(backend.me['name'], 'Naeem Islam');
+    expect(find.text('Hello, Naeem Islam'), findsOneWidget);
   });
 }

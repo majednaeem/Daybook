@@ -14,7 +14,7 @@ Future<FakeBackend> _openFinance(WidgetTester tester, [void Function(FakeBackend
   final backend = FakeBackend();
   setup?.call(backend);
   usePhoneScreen(tester);
-  await tester.pumpWidget(NbotApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
+  await tester.pumpWidget(DayBookApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('tab-2')));
   await tester.pumpAndSettle();

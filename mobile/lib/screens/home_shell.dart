@@ -8,6 +8,7 @@ import 'add/add_sheet.dart';
 import 'assistant/assistant_screen.dart';
 import 'finance/finance_screen.dart';
 import 'home_screen.dart';
+import 'settings/name_dialog.dart';
 import 'settings/server_dialog.dart';
 import 'tasks/tasks_screen.dart';
 
@@ -65,6 +66,18 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  Future<void> _changeName() async {
+    final name = await askName(context, widget.strings, widget.auth.user?.name ?? '');
+    if (name == null) return;
+    try {
+      await widget.auth.rename(name);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.strings.apiError(e))));
+      }
+    }
+  }
+
   Future<void> _changeServer() async {
     final url = await askServerAddress(context, widget.strings, widget.api.baseUrl);
     if (url != null) await widget.auth.changeServer(url);
@@ -78,6 +91,7 @@ class _HomeShellState extends State<HomeShell> {
       name: widget.auth.user?.name ?? '',
       onLanguage: widget.onToggleLanguage,
       onServer: _changeServer,
+      onName: _changeName,
     );
 
     return Scaffold(
@@ -121,12 +135,14 @@ class AccountMenu extends StatelessWidget {
     required this.name,
     required this.onLanguage,
     required this.onServer,
+    required this.onName,
   });
 
   final AppStrings strings;
   final String name;
   final VoidCallback onLanguage;
   final VoidCallback onServer;
+  final VoidCallback onName;
 
   @override
   Widget build(BuildContext context) {
@@ -136,8 +152,21 @@ class AccountMenu extends StatelessWidget {
       key: const Key('account-menu'),
       tooltip: strings.settings,
       offset: const Offset(0, 48),
-      onSelected: (v) => v == 'language' ? onLanguage() : onServer(),
+      onSelected: (v) => switch (v) {
+        'language' => onLanguage(),
+        'name' => onName(),
+        _ => onServer(),
+      },
       itemBuilder: (_) => [
+        PopupMenuItem(
+          key: const Key('name-menu'),
+          value: 'name',
+          child: Row(children: [
+            const Icon(Icons.person_outline_rounded, size: 20),
+            const SizedBox(width: 12),
+            Text(strings.yourName),
+          ]),
+        ),
         PopupMenuItem(
           key: const Key('language-toggle'),
           value: 'language',
@@ -205,7 +234,15 @@ class _BottomBar extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(on ? _icons[i].$2 : _icons[i].$1, color: on ? c.ink : c.muted, size: 24),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: on ? c.blue.withValues(alpha: 0.12) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                  child: Icon(on ? _icons[i].$2 : _icons[i].$1, color: on ? c.blue : c.muted, size: 23),
+                ),
                 const SizedBox(height: 3),
                 Text(labels[i],
                     style: TextStyle(
@@ -233,19 +270,30 @@ class _BottomBar extends StatelessWidget {
                 child: Center(
                   child: Tooltip(
                     message: addTooltip,
-                    child: Material(
-                      color: c.amber,
-                      shape: const CircleBorder(),
-                      elevation: 4,
-                      shadowColor: c.amber.withValues(alpha: 0.6),
-                      child: InkWell(
-                        key: const Key('add-button'),
-                        customBorder: const CircleBorder(),
-                        onTap: onAdd,
-                        child: const SizedBox(
-                          width: 56,
-                          height: 56,
-                          child: Icon(Icons.add_rounded, size: 30, color: Color(0xFF1E1C19)),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [Color(0xFFFFCF4A), Color(0xFFF2A500)],
+                        ),
+                        boxShadow: [
+                          BoxShadow(color: c.amber.withValues(alpha: 0.45), blurRadius: 14, offset: const Offset(0, 5)),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          key: const Key('add-button'),
+                          customBorder: const CircleBorder(),
+                          onTap: onAdd,
+                          child: SizedBox(
+                            width: 56,
+                            height: 56,
+                            child: Icon(Icons.add_rounded, size: 30, color: c.ink),
+                          ),
                         ),
                       ),
                     ),

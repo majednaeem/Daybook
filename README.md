@@ -1,114 +1,142 @@
-# Nbot AI
+<p align="center">
+  <img src="docs/logo.png" alt="DayBook" width="300">
+</p>
 
-Your personal task and finance assistant: an Android app (Flutter) with a FastAPI backend.
+<p align="center">
+  <b>Your tasks and your money, in one place.</b><br>
+  A personal Android app with an AI helper that understands plain English and Bengali.
+</p>
 
-**নতুন? বাংলায় শুরু থেকে শেখার গাইড:** [docs/bn-guide.md](docs/bn-guide.md)
+<p align="center">
+  <a href="../../releases/latest"><img alt="Download APK" src="https://img.shields.io/badge/Download-Android%20APK-17924A?style=for-the-badge&logo=android&logoColor=white"></a>
+  <img alt="Flutter" src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white">
+</p>
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="19%" alt="Home">
+  <img src="docs/screenshots/tasks.png" width="19%" alt="Tasks">
+  <img src="docs/screenshots/add.png" width="19%" alt="Quick add">
+  <img src="docs/screenshots/money.png" width="19%" alt="Money">
+  <img src="docs/screenshots/ai.png" width="19%" alt="DayBook AI">
+</p>
+
+<p align="center"><sub>Home · Tasks · Quick add · Money · DayBook AI</sub></p>
+
+## Features
+
+| | |
+| --- | --- |
+| 🏠 **Home at a glance** | What's left this month, income vs expense, and today's tasks on one screen. |
+| ✅ **Tasks** | Priorities, due dates, a "most urgent" card, and To do / Done lists. |
+| ⏰ **Reminders** | Pick a time for any task and your phone shows a notification right on time, even when the app is closed. |
+| 💸 **Money** | Expenses and income by category, a spending ring, search, filters and a month switcher. |
+| 🎯 **Budgets** | Monthly limits per category that turn red when you go over. |
+| ⚡ **Quick add** | One + button: a keypad for expenses and income, or a new task with a reminder. |
+| ✨ **DayBook AI** | Ask "How much did I spend on food?" or say "add 50 taka CNG". It answers from your real data and only saves after you tap **Save**. |
+| 🌐 **English and Bengali** | Switch the language at any time from the account menu. |
+| 🎨 **Always light** | A fixed light theme, so the colors stay the same even when your phone is in dark mode. |
+| 🔒 **Just for you** | Single-owner mode: one private access key, no sign-up and no passwords. |
+
+## Download
+
+1. Open the [latest release](../../releases/latest) on your phone and download **`daybook.apk`**.
+2. Open the file and allow installing from your browser when Android asks.
+3. Enter your access key (the `OWNER_KEY` set on the server) once. The app remembers it.
+4. Set your name from the round letter button at the top right → **Your name**.
+5. Allow notifications when asked, so task reminders can ring.
+
+> The APK is signed with a build key. If an older build is already installed and the update fails, uninstall the old app first.
+
+## How it works
+
+```
+ Android app (Flutter)  ──HTTPS──▶  DayBook API (FastAPI on Render)  ──▶  PostgreSQL (Neon)
+                                            │
+                                            └──▶  AI provider (Groq, Gemini or Claude)
+```
+
+- **App:** Flutter, Material 3, a custom light theme in the DayBook logo colors, local notifications for reminders.
+- **Server:** FastAPI, SQLAlchemy 2, Alembic migrations, money stored as exact decimals.
+- **AI:** the model can only read your data through read-only tools. New expenses and tasks come back as cards you confirm, so nothing is saved without your tap, and the AI never makes up numbers. Simple money messages are understood by the server itself, with no AI call at all.
 
 | Folder | What it is |
 | --- | --- |
-| `mobile/` | Flutter app (Android) |
-| `backend/` | FastAPI server |
+| `mobile/` | The Flutter app |
+| `backend/` | The FastAPI server and its tests |
+| `docs/` | Guides and screenshots |
+| `.github/workflows/` | Tests, the APK build, and a keep-awake ping for the free server |
 
-## Status
+## Run your own server (free)
 
-All 7 MVP steps done. **Install on a phone:** download `nbot-ai.apk` from [Releases](../../releases/latest), then follow [docs/lessons/step5-7-bn.md](docs/lessons/step5-7-bn.md) section 4.
+`render.yaml` deploys the backend to Render's free plan with a free Neon Postgres database. Migrations run on every start, and `/api/v1/health` is the health check.
 
-- Step 1: app skeleton with 5 tabs, light/dark theme, English/Bengali switch, backend health check
-- Step 2: PostgreSQL database (6 tables, 15 built-in categories in English and Bengali), sign up, sign in, sign out; the token is kept in Android secure storage
-- Step 3: Tasks: add, list (To do / Done), edit, tick off and delete tasks with priority and due date. Lesson: [docs/lessons/step3-tasks-bn.md](docs/lessons/step3-tasks-bn.md)
-- Step 4: Finance: expenses and income by category, month switcher, monthly totals computed by the database, monthly budgets per category with progress. Lesson: [docs/lessons/step4-finance-bn.md](docs/lessons/step4-finance-bn.md)
-- Step 5: Home shows today's tasks and this month's money; Insights shows spending by category and income vs expense for the last 6 months (`GET /transactions/trend`)
-- Step 6: AI Assistant (Google Gemini by default, free tier; or Claude with `AI_PROVIDER=anthropic`): answers from your real data through read-only tools, and suggests new expenses or tasks as cards you confirm before anything is saved. Needs `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`)
-- Step 7: the server address can be changed inside the app; GitHub Actions builds a release APK on every push to `mobile/` ([.github/workflows/apk.yml](.github/workflows/apk.yml))
+Set these in the Render dashboard under **Environment**. Never commit them to the repository.
 
-Lesson for steps 5 to 7: [docs/lessons/step5-7-bn.md](docs/lessons/step5-7-bn.md)
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL` | Your Neon connection string |
+| `JWT_SECRET` | A long random value |
+| `OWNER_KEY` | Your private access key (12+ characters) |
+| `AI_PROVIDER` | `auto` (Groq if its key is set, otherwise Gemini), `groq`, `gemini` or `anthropic` |
+| `GROQ_API_KEY` | Free key from [console.groq.com](https://console.groq.com/keys). Fastest option |
+| `GEMINI_API_KEY` | Free key from [Google AI Studio](https://aistudio.google.com). Used as the backup |
+| `ANTHROPIC_API_KEY` | Optional, for Claude (paid) |
 
-## Run it on Windows
+The free Render server sleeps after 15 idle minutes. A GitHub Actions job pings it every 10 minutes to keep it awake, and the app waits up to 75 seconds if it is still starting.
 
-You need Flutter, Android Studio (with an emulator), Python 3.12 and PostgreSQL installed. Check with `flutter doctor` and `py -3.12 --version`.
+## Develop locally
 
-### 0. Create the database (once)
+**Backend** (Python 3.12 and PostgreSQL):
 
-Install PostgreSQL 17 from https://www.postgresql.org/download/windows/ and remember the password you set for the `postgres` user.
-Open **SQL Shell (psql)** from the Start menu, press Enter for the defaults, type that password, then run:
-
-```sql
-CREATE USER nbot WITH PASSWORD 'nbot';
-CREATE DATABASE nbot OWNER nbot;
-```
-
-(`nbot` / `nbot` is fine on your own PC. Use a strong password anywhere else and put it in `DATABASE_URL`.)
-
-### 1. Start the backend
-
-Open PowerShell in the project folder:
-
-```powershell
+```bash
 cd backend
-py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-copy .env.example .env
+cp .env.example .env        # then set JWT_SECRET and OWNER_KEY
 alembic upgrade head
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+uvicorn app.main:app --reload --port 8000
 ```
 
-Open `.env` in a text editor and set `JWT_SECRET` to a random value
-(`py -3.12 -c "import secrets; print(secrets.token_urlsafe(48))"` prints one).
-`alembic upgrade head` creates the tables; run it again whenever a later step adds a migration.
+API docs: http://localhost:8000/docs
 
-If PowerShell refuses to run `Activate.ps1`, run this once:
-`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+**App** (Flutter):
 
-Open http://localhost:8000/api/v1/health in your browser. You should see `{"status":"ok","database":"ok",...}`. If `database` is not ok, check `DATABASE_URL` in `.env`.
-The interactive API docs are at http://localhost:8000/docs.
-
-### 2. Run the app
-
-**Easiest: in Chrome** (no Android Studio needed): `cd mobile`, `flutter pub get`, `flutter run -d chrome`. By default the app uses the online server https://nbot-ai-api.onrender.com. To use the server on your PC instead, add `--dart-define-from-file=env/local-chrome.json` (see `mobile/env/README.md`). Press F12 and Ctrl+Shift+M in Chrome to see it at phone size.
-
-**Real phone over USB:** `adb reverse tcp:8000 tcp:8000`, then `flutter run --dart-define-from-file=env/phone.json`. See [docs/bn-guide.md](docs/bn-guide.md) section 4.5 for setting up the Android SDK without Android Studio.
-
-**Android emulator:**
-
-Start your Android emulator from Android Studio (Device Manager), then in a second PowerShell window:
-
-```powershell
+```bash
 cd mobile
 flutter pub get
-flutter run --dart-define-from-file=env/dev.json
+flutter run -d chrome                                          # uses the online server
+flutter run -d chrome --dart-define-from-file=env/local-chrome.json   # uses your local server
 ```
 
-Set `OWNER_KEY` in `backend/.env` (12+ characters) for a local server. The app shows a one-time setup screen: enter that key and it opens on Home with "Hello, your name" and a green "Server connected" dot. Close and reopen the app: it remembers the key.
+**Tests:**
 
-### 3. Run the tests
-
-```powershell
-cd backend
-pytest -q
-
-cd ..\mobile
-flutter analyze
-flutter test
+```bash
+cd backend && pytest -q
+cd mobile && flutter analyze && flutter test
 ```
 
-### Using a real phone (the APK)
+Every push runs both test suites, and every change under `mobile/` builds a new APK and publishes it as a release.
 
-1. Start the backend with `--host 0.0.0.0` (as above) and allow Python through Windows Firewall (Private networks).
-2. Find your PC's IP with `ipconfig` (Wi-Fi, IPv4 Address), e.g. `192.168.0.105`. The phone must be on the same Wi-Fi.
-3. Install `nbot-ai.apk` from [Releases](../../releases/latest) (allow installing from your browser when Android asks).
-4. In the app, tap **Server address** under the sign-in form and enter `http://192.168.0.105:8000`.
+## Guides
 
-The app uses plain `http://` on your home network (`usesCleartextTraffic` in `AndroidManifest.xml`). Don't use it on public Wi-Fi; switch to `https://` when the server is hosted.
+- [Beginner guide, step by step (Bengali)](docs/bn-guide.md)
+- [Deploy to Render + Neon (Bengali)](docs/deploy-render-neon-bn.md)
+- [Set up Groq for fast AI (Bengali)](docs/groq-bn.md)
+- [Free Gemini key (Bengali)](docs/free-ai-gemini-bn.md)
+- [Single-owner mode (Bengali)](docs/owner-mode-bn.md)
 
-### Single-owner mode (no sign-up, no password)
+## Privacy
 
-Set `OWNER_KEY` (12+ characters) on the server. The app asks for it once on first launch, keeps it in secure storage and renews its token with it silently. While `OWNER_KEY` is set, sign-up is closed; the oldest existing account (or a new one) is the owner. Ten wrong keys in 15 minutes lock key entry for 15 minutes. Guide: [docs/owner-mode-bn.md](docs/owner-mode-bn.md).
+- Secrets live only in the server environment, never in the code.
+- Your financial data stays in your own database.
+- The AI cannot change anything on its own: every new entry waits for you to tap **Save**.
 
-### Online server (Render + Neon)
+---
 
-`render.yaml` deploys the backend to Render's free plan (Singapore) with a Neon Postgres database: migrations run on every start, secrets (`DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`) live only in Render's environment, and `/api/v1/health` is the health check. Step-by-step Bengali guide: [docs/deploy-render-neon-bn.md](docs/deploy-render-neon-bn.md). The free server sleeps after 15 idle minutes and takes about a minute to wake, so the app waits up to 75 seconds per request.
-
-### AI assistant
-
-Fastest: Groq (`AI_PROVIDER=auto` or `groq`, `GROQ_API_KEY` from https://console.groq.com/keys, `GROQ_MODEL=openai/gpt-oss-120b`), with Gemini as the backup when Groq is busy or out of quota. Guide: [docs/groq-bn.md](docs/groq-bn.md). Simple money messages ("add 50 taka cng") are understood by the server itself with no AI at all. Otherwise: Google Gemini (`AI_PROVIDER=gemini`, `GEMINI_MODEL=gemini-3.6-flash`) with a free key from https://aistudio.google.com. Free-tier limits apply, and Google may use free-tier prompts to improve its products. Guide: [docs/free-ai-gemini-bn.md](docs/free-ai-gemini-bn.md). For Claude (paid): `AI_PROVIDER=anthropic` plus `ANTHROPIC_API_KEY`; server-side refusal fallbacks are enabled there. Without a key everything else works and the assistant tab explains what is missing.
+<p align="center">Made by <b>Naeem</b></p>

@@ -28,7 +28,7 @@ from app.routers.budgets import list_budgets
 from app.routers.transactions import compute_summary, compute_trend, list_transactions, usable_category
 from app.schemas import TaskCreate, TransactionCreate
 
-logger = logging.getLogger("nbot.assistant")
+logger = logging.getLogger("daybook.assistant")
 
 MAX_TOOL_ROUNDS = 8  # stop a runaway loop
 HISTORY_MESSAGES = 20  # earlier messages sent along, so Claude remembers the chat
@@ -129,14 +129,18 @@ TOOLS: list[dict] = [
                 "title": {"type": "string"},
                 "priority": {"type": "string", "enum": ["low", "medium", "high"]},
                 "due_date": {"type": ["string", "null"], "description": "YYYY-MM-DD or null"},
+                "due_time": {
+                    "type": ["string", "null"],
+                    "description": "HH:MM (24-hour) when the user gives a time, like 12:20 -> \"12:20\"; the phone reminds them then. Needs due_date. Else null.",
+                },
             },
-            "required": ["title", "priority", "due_date"],
+            "required": ["title", "priority", "due_date", "due_time"],
             "additionalProperties": False,
         },
     },
 ]
 
-SYSTEM_PROMPT = """You are Nbot, a friendly assistant inside a personal task and money app.
+SYSTEM_PROMPT = """You are DayBook AI, a friendly assistant inside a personal task and money app.
 You help one person with their own tasks, expenses, income and budgets. Amounts are in Bangladeshi taka (৳).
 
 Rules you always follow:
@@ -278,6 +282,7 @@ class ToolBox:
                 "title": body.title,
                 "priority": body.priority,
                 "due_date": body.due_date.isoformat() if body.due_date else None,
+                "due_time": body.due_time.strftime("%H:%M") if body.due_time and body.due_date else None,
             }
         )
         return "Shown to the user as a card. It is NOT saved until they tap Save."

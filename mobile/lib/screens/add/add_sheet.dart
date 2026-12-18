@@ -5,6 +5,7 @@ import '../../core/category_look.dart';
 import '../../core/formatting.dart';
 import '../../core/models.dart';
 import '../../core/strings.dart';
+import '../../core/reminders.dart';
 import '../../core/theme.dart';
 
 enum AddMode { expense, income, task }
@@ -49,6 +50,7 @@ class _AddSheetState extends State<AddSheet> {
   final _title = TextEditingController();
   Priority _priority = Priority.medium;
   DateTime? _dueDate;
+  String? _dueTime; // "12:20"
 
   String? _error;
   bool _saving = false;
@@ -115,7 +117,7 @@ class _AddSheetState extends State<AddSheet> {
     if (_mode == AddMode.task) {
       final title = _title.text.trim();
       if (title.isEmpty) return setState(() => _error = s.titleRequired);
-      await _run(() => widget.api.createTask(title: title, priority: _priority, dueDate: _dueDate));
+      await _run(() => widget.api.createTask(title: title, priority: _priority, dueDate: _dueDate, dueTime: _dueTime));
       return;
     }
     final amount = parseAmount(_amount);
@@ -186,7 +188,7 @@ class _AddSheetState extends State<AddSheet> {
     );
   }
 
-  List<Widget> _moneyFields(AppStrings s, NbotColors c) {
+  List<Widget> _moneyFields(AppStrings s, DayBookColors c) {
     final shown = _amount.isEmpty ? '0' : _amount;
     return [
       Row(
@@ -274,7 +276,7 @@ class _AddSheetState extends State<AddSheet> {
     ];
   }
 
-  List<Widget> _taskFields(AppStrings s, NbotColors c) {
+  List<Widget> _taskFields(AppStrings s, DayBookColors c) {
     return [
       TextField(
         key: const Key('task-title'),
@@ -304,6 +306,7 @@ class _AddSheetState extends State<AddSheet> {
         child: _RowButton(
           key: const Key('task-date'),
           label: s.dueDate,
+          icon: Icons.event_rounded,
           value: _dueDate == null ? s.noDueDate : friendlyDate(_dueDate!, s),
           onTap: () async {
             final d = await _pick(_dueDate ?? DateTime.now());
@@ -314,10 +317,47 @@ class _AddSheetState extends State<AddSheet> {
               : IconButton(
                   tooltip: s.removeDate,
                   icon: Icon(Icons.close_rounded, size: 18, color: c.muted),
-                  onPressed: () => setState(() => _dueDate = null),
+                  onPressed: () => setState(() {
+                    _dueDate = null;
+                    _dueTime = null;
+                  }),
                 ),
         ),
       ),
+      const SizedBox(height: 10),
+      Card(
+        child: _RowButton(
+          key: const Key('task-time'),
+          label: s.remindAt,
+          value: _dueTime == null ? s.noReminder : friendlyTime(_dueTime!, s),
+          icon: Icons.notifications_active_rounded,
+          onTap: () async {
+            final parts = (_dueTime ?? '09:00').split(':');
+            final t = await showTimePicker(
+                context: context,
+                initialTime: TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1])));
+            if (t == null) return;
+            setState(() {
+              _dueTime = hhmm(t.hour, t.minute);
+              _dueDate ??= dateOnly(DateTime.now());
+            });
+            // Ask once for on-time reminders (without it Android may ring a few minutes late).
+            Reminders.instance.askForExactTime();
+          },
+          trailing: _dueTime == null
+              ? null
+              : IconButton(
+                  tooltip: s.noReminder,
+                  icon: Icon(Icons.close_rounded, size: 18, color: c.muted),
+                  onPressed: () => setState(() => _dueTime = null),
+                ),
+        ),
+      ),
+      if (_dueTime != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(s.reminderHint, style: TextStyle(fontSize: 12, color: c.muted)),
+        ),
       const SizedBox(height: 8),
       Text(s.aiTip, textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.muted)),
     ];
@@ -366,12 +406,14 @@ class _CategoryChip extends StatelessWidget {
 }
 
 class _RowButton extends StatelessWidget {
-  const _RowButton({super.key, required this.label, required this.value, required this.onTap, this.trailing});
+  const _RowButton(
+      {super.key, required this.label, required this.value, required this.onTap, this.trailing, this.icon});
 
   final String label;
   final String value;
   final VoidCallback onTap;
   final Widget? trailing;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -381,9 +423,20 @@ class _RowButton extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.fromLTRB(16, trailing == null ? 15 : 4, trailing == null ? 16 : 4, trailing == null ? 15 : 4),
         child: Row(children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-          const Spacer(),
-          Text(value, style: TextStyle(color: context.nb.muted, fontSize: 13.5)),
+          if (icon != null) ...[
+            Icon(icon, size: 19, color: context.nb.blue),
+            const SizedBox(width: 10),
+          ],
+          Flexible(
+            child: Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(value,
+                textAlign: TextAlign.end,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: context.nb.muted, fontSize: 13.5)),
+          ),
           ?trailing,
         ]),
       ),
