@@ -44,7 +44,8 @@ class ApiClient {
   /// Set after sign-in; sent as a Bearer token on every request.
   String? token;
 
-  static const _timeout = Duration(seconds: 10);
+  /// Long enough for a free Render server to wake up (it sleeps after 15 idle minutes, waking takes about a minute).
+  static const _timeout = Duration(seconds: 75);
 
   Uri _uri(String path) => Uri.parse('$baseUrl/api/v1$path');
 

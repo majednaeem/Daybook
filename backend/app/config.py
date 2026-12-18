@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEV_JWT_SECRET = "dev-only-secret-change-me-before-deploying"
@@ -15,6 +16,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     log_level: str = "INFO"
     cors_origins: str = ""
+    # Extra web origins allowed as a regular expression. Empty = only localhost in development.
+    cors_origin_regex_extra: str = ""
 
     database_url: str = "postgresql+psycopg://nbot:nbot@localhost:5432/nbot"
 
@@ -26,9 +29,21 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     assistant_model: str = "claude-opus-5-5"
 
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg_driver(cls, url: str) -> str:
+        """Neon and Render give 'postgresql://...' or 'postgres://...'. SQLAlchemy needs the driver name."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
+
     @property
     def cors_origin_regex(self) -> str | None:
-        """In development, allow the Flutter web dev server (localhost on any port)."""
+        """In development, allow the Flutter web dev server (localhost on any port).
+        In production, only what CORS_ORIGIN_REGEX_EXTRA allows."""
+        if self.cors_origin_regex_extra:
+            return self.cors_origin_regex_extra
         if self.app_env == "development":
             return r"http://(localhost|127\.0\.0\.1)(:\d+)?"
         return None
