@@ -23,6 +23,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle # keep downloaded Gradle files between builds (fewer downloads)
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -31,7 +32,15 @@ jobs:
         run: curl -sS -m 120 https://nbot-ai-api.onrender.com/api/v1/health
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build apk --release --build-number=${{ github.run_number }}
+      # Maven Central sometimes answers "429 Too Many Requests" to GitHub's computers. Wait and try again.
+      - name: Build the APK
+        run: |
+          for attempt in 1 2 3 4; do
+            flutter build apk --release --build-number=${{ github.run_number }} && exit 0
+            echo "Build failed (attempt $attempt). Waiting before trying again..."
+            sleep $((attempt * 60))
+          done
+          exit 1
       - run: cp build/app/outputs/flutter-apk/app-release.apk nbot-ai.apk
       - uses: actions/upload-artifact@v4
         with:
