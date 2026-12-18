@@ -4,6 +4,7 @@ import '../core/api_client.dart';
 import '../core/auth_controller.dart';
 import '../core/strings.dart';
 import 'home_screen.dart';
+import 'finance/finance_screen.dart';
 import 'placeholder_screen.dart';
 import 'tasks/tasks_screen.dart';
 
@@ -60,7 +61,7 @@ class _HomeShellState extends State<HomeShell> {
         children: [
           HomeScreen(strings: s, api: widget.api, userName: widget.auth.user?.name ?? ''),
           TasksScreen(strings: s, api: widget.api),
-          PlaceholderScreen(message: s.financeSoon, note: s.comingSoon),
+          FinanceScreen(strings: s, api: widget.api),
           PlaceholderScreen(message: s.insightsSoon, note: s.comingSoon),
           PlaceholderScreen(message: s.assistantSoon, note: s.comingSoon),
         ],

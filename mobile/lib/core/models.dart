@@ -51,3 +51,133 @@ class Task {
   bool isOverdue(DateTime today) =>
       !isDone && dueDate != null && dueDate!.isBefore(DateTime(today.year, today.month, today.day));
 }
+
+/// expense or income
+enum MoneyType { expense, income }
+
+/// A spending or income category, such as Food / খাবার.
+class Category {
+  const Category({required this.id, required this.nameEn, required this.nameBn, required this.type});
+
+  final String id;
+  final String nameEn;
+  final String nameBn;
+  final MoneyType type;
+
+  String name(bool bengali) => bengali ? nameBn : nameEn;
+
+  factory Category.fromJson(Map<String, dynamic> json) => Category(
+        id: json['id'] as String,
+        nameEn: json['name_en'] as String,
+        nameBn: json['name_bn'] as String,
+        type: MoneyType.values.byName(json['type'] as String),
+      );
+}
+
+/// One expense or income record.
+/// Amounts come from the server as exact strings like "450.00"; we keep that string
+/// and only turn it into a number for drawing (never for adding up money).
+class MoneyRecord {
+  const MoneyRecord({
+    required this.id,
+    required this.type,
+    required this.amount,
+    required this.date,
+    required this.note,
+    required this.categoryId,
+    required this.categoryEn,
+    required this.categoryBn,
+  });
+
+  final String id;
+  final MoneyType type;
+  final String amount;
+  final DateTime date;
+  final String? note;
+  final String categoryId;
+  final String categoryEn;
+  final String categoryBn;
+
+  String categoryName(bool bengali) => bengali ? categoryBn : categoryEn;
+
+  factory MoneyRecord.fromJson(Map<String, dynamic> json) => MoneyRecord(
+        id: json['id'] as String,
+        type: MoneyType.values.byName(json['type'] as String),
+        amount: json['amount'] as String,
+        date: DateTime.parse(json['date'] as String),
+        note: json['note'] as String?,
+        categoryId: json['category_id'] as String,
+        categoryEn: json['category_en'] as String,
+        categoryBn: json['category_bn'] as String,
+      );
+}
+
+/// Totals for one month, calculated by the server.
+class MonthSummary {
+  const MonthSummary({
+    required this.income,
+    required this.expense,
+    required this.balance,
+    required this.byCategory,
+  });
+
+  final String income;
+  final String expense;
+  final String balance;
+  final List<({String nameEn, String nameBn, String total})> byCategory;
+
+  factory MonthSummary.fromJson(Map<String, dynamic> json) => MonthSummary(
+        income: json['income'] as String,
+        expense: json['expense'] as String,
+        balance: json['balance'] as String,
+        byCategory: [
+          for (final c in json['expense_by_category'] as List)
+            (
+              nameEn: c['category_en'] as String,
+              nameBn: c['category_bn'] as String,
+              total: c['total'] as String,
+            ),
+        ],
+      );
+}
+
+/// A monthly spending limit for one category, with how much is already spent.
+class Budget {
+  const Budget({
+    required this.id,
+    required this.categoryId,
+    required this.categoryEn,
+    required this.categoryBn,
+    required this.amount,
+    required this.spent,
+    required this.remaining,
+  });
+
+  final String id;
+  final String categoryId;
+  final String categoryEn;
+  final String categoryBn;
+  final String amount;
+  final String spent;
+  final String remaining;
+
+  String categoryName(bool bengali) => bengali ? categoryBn : categoryEn;
+
+  /// 0.0 = nothing spent, 1.0 = limit reached, above 1.0 = over budget.
+  double get usedRatio {
+    final limit = double.parse(amount);
+    return limit <= 0 ? 0 : double.parse(spent) / limit;
+  }
+
+  bool get isOver => remaining.startsWith('-');
+
+  factory Budget.fromJson(Map<String, dynamic> json) => Budget(
+        id: json['id'] as String,
+        categoryId: json['category_id'] as String,
+        categoryEn: json['category_en'] as String,
+        categoryBn: json['category_bn'] as String,
+        amount: json['amount'] as String,
+        spent: json['spent'] as String,
+        remaining: json['remaining'] as String,
+      );
+}

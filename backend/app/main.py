@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.logging_config import setup_logging
-from app.routers import auth, categories, health, tasks
+from app.routers import auth, budgets, categories, health, tasks, transactions
 
 settings = get_settings()
 settings.check_production_safety()
@@ -40,3 +40,5 @@ app.include_router(health.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(categories.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
+app.include_router(transactions.router, prefix="/api/v1")
+app.include_router(budgets.router, prefix="/api/v1")

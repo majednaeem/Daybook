@@ -100,6 +100,7 @@ class _TasksScreenState extends State<TasksScreen> {
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         key: const Key('add-task'),
+        heroTag: null, // several tabs have a + button; without this Flutter's page animation crashes
         tooltip: s.addTask,
         onPressed: _add,
         child: const Icon(Icons.add),

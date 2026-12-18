@@ -179,6 +179,98 @@ class ApiClient {
     await _send(() => _http.delete(_uri('/tasks/$id'), headers: _headers));
   }
 
+  // ---------- Money ----------
+
+  Future<List<Category>> listCategories() async {
+    final body = await _send(() => _http.get(_uri('/categories'), headers: _headers));
+    return (body as List).map((j) => Category.fromJson(j as Map<String, dynamic>)).toList();
+  }
+
+  Future<List<MoneyRecord>> listMoney(DateTime month) async {
+    final body = await _send(() =>
+        _http.get(_uri('/transactions?month=${monthParam(month)}'), headers: _headers));
+    return (body as List).map((j) => MoneyRecord.fromJson(j as Map<String, dynamic>)).toList();
+  }
+
+  Future<MonthSummary> monthSummary(DateTime month) async {
+    final body = await _send(() =>
+        _http.get(_uri('/transactions/summary?month=${monthParam(month)}'), headers: _headers));
+    return MonthSummary.fromJson(body as Map<String, dynamic>);
+  }
+
+  /// [amount] is the cleaned text from [parseAmount], e.g. "450" or "99.5".
+  Future<MoneyRecord> createMoney({
+    required MoneyType type,
+    required String amount,
+    required String categoryId,
+    required DateTime date,
+    String? note,
+  }) async {
+    final body = await _send(() => _http.post(
+          _uri('/transactions'),
+          headers: _headers,
+          body: jsonEncode({
+            'type': type.name,
+            'amount': amount,
+            'category_id': categoryId,
+            'date': isoDate(date),
+            'note': note,
+          }),
+        ));
+    return MoneyRecord.fromJson(body as Map<String, dynamic>);
+  }
+
+  Future<MoneyRecord> updateMoney(
+    String id, {
+    required MoneyType type,
+    required String amount,
+    required String categoryId,
+    required DateTime date,
+    String? note,
+  }) async {
+    final body = await _send(() => _http.patch(
+          _uri('/transactions/$id'),
+          headers: _headers,
+          body: jsonEncode({
+            'type': type.name,
+            'amount': amount,
+            'category_id': categoryId,
+            'date': isoDate(date),
+            'note': note,
+          }),
+        ));
+    return MoneyRecord.fromJson(body as Map<String, dynamic>);
+  }
+
+  Future<void> deleteMoney(String id) async {
+    await _send(() => _http.delete(_uri('/transactions/$id'), headers: _headers));
+  }
+
+  Future<List<Budget>> listBudgets(DateTime month) async {
+    final body = await _send(() =>
+        _http.get(_uri('/budgets?month=${monthParam(month)}'), headers: _headers));
+    return (body as List).map((j) => Budget.fromJson(j as Map<String, dynamic>)).toList();
+  }
+
+  /// Creates the budget, or changes it if that category already has one this month.
+  Future<Budget> setBudget({
+    required String categoryId,
+    required DateTime month,
+    required String amount,
+  }) async {
+    final body = await _send(() => _http.put(
+          _uri('/budgets'),
+          headers: _headers,
+          body: jsonEncode(
+              {'category_id': categoryId, 'month': monthParam(month), 'amount': amount}),
+        ));
+    return Budget.fromJson(body as Map<String, dynamic>);
+  }
+
+  Future<void> deleteBudget(String id) async {
+    await _send(() => _http.delete(_uri('/budgets/$id'), headers: _headers));
+  }
+
   AuthResult _authResult(dynamic body) {
     final map = body as Map<String, dynamic>;
     return AuthResult(
