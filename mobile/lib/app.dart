@@ -85,7 +85,7 @@ class _DayBookAppState extends State<DayBookApp> {
     return MaterialApp(
       title: 'DayBook',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light(),
+      theme: AppTheme.dark(),
       // Always light: the phone's dark mode must not change DayBook's colours.
       themeMode: ThemeMode.light,
       home: home,

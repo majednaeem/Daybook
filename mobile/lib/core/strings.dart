@@ -210,6 +210,7 @@ class AppStrings {
   String get dismissed => _t('Not saved', 'সেভ করা হয়নি');
   String get dismiss => _t('No', 'না');
   String get newTask => _t('New task', 'নতুন কাজ');
+  String get addExpense => _t('Add expense', 'খরচ যোগ');
 
   // Server address
   String get serverAddress => _t('Server address', 'সার্ভারের ঠিকানা');

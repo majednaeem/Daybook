@@ -243,7 +243,7 @@ class MoneyTile extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: record.type == MoneyType.income ? c.green : c.ink)),
+                    color: record.type == MoneyType.income ? c.green : c.coral)),
           ],
         ),
       ),

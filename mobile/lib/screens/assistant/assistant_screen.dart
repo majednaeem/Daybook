@@ -166,8 +166,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
           child: Row(children: [
             CircleAvatar(
               radius: 20,
-              backgroundColor: c.ink,
-              child: Icon(Icons.auto_awesome, color: c.amber, size: 20),
+              backgroundColor: c.accent,
+              child: Icon(Icons.auto_awesome, color: c.onAccent, size: 20),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -242,7 +242,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                     enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(26), borderSide: BorderSide(color: c.line)),
                     focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(26), borderSide: BorderSide(color: c.ink)),
+                        borderRadius: BorderRadius.circular(26), borderSide: BorderSide(color: c.accent)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
                   ),
                 ),
@@ -253,8 +253,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 tooltip: s.send,
                 onPressed: _sending ? null : _send,
                 style: IconButton.styleFrom(
-                    backgroundColor: c.ink, foregroundColor: c.onInk, fixedSize: const Size(48, 48)),
-                icon: const Icon(Icons.arrow_forward_rounded),
+                    backgroundColor: c.accent, foregroundColor: c.onAccent, fixedSize: const Size(50, 50)),
+                icon: const Icon(Icons.arrow_upward_rounded),
               ),
             ],
           ),
@@ -281,7 +281,7 @@ class _Bubble extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
         decoration: BoxDecoration(
-          color: fromUser ? c.ink : c.card,
+          color: fromUser ? c.accent : c.card,
           border: fromUser ? null : Border.all(color: c.line),
           borderRadius: BorderRadius.only(
             topLeft: r,
@@ -292,7 +292,11 @@ class _Bubble extends StatelessWidget {
         ),
         child: SelectableText(
           text,
-          style: TextStyle(color: fromUser ? c.onInk : c.ink, fontSize: 14, height: 1.45),
+          style: TextStyle(
+              color: fromUser ? c.onAccent : c.ink,
+              fontSize: 14,
+              height: 1.45,
+              fontWeight: fromUser ? FontWeight.w500 : null),
         ),
       ),
     );

@@ -40,11 +40,7 @@ class TaskTile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
         child: Row(
           children: [
-            Checkbox(
-              key: Key('toggle-${task.id}'),
-              value: task.isDone,
-              onChanged: (_) => onToggle(),
-            ),
+            Checkbox(key: Key('toggle-${task.id}'), value: task.isDone, onChanged: (_) => onToggle()),
             const SizedBox(width: 4),
             Expanded(
               child: Column(
@@ -60,20 +56,25 @@ class TaskTile extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Row(children: [
-                    PriorityBadge(priority: task.priority, strings: strings),
-                    for (final d in details) ...[
-                      Text('  ·  ', style: TextStyle(color: c.muted, fontSize: 12)),
-                      Flexible(
-                        child: Text(d,
+                  Row(
+                    children: [
+                      PriorityBadge(priority: task.priority, strings: strings),
+                      for (final d in details) ...[
+                        Text('  ·  ', style: TextStyle(color: c.muted, fontSize: 12)),
+                        Flexible(
+                          child: Text(
+                            d,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                fontSize: 12,
-                                color: overdue ? c.coral : c.muted,
-                                fontWeight: overdue ? FontWeight.w600 : null)),
-                      ),
+                              fontSize: 12,
+                              color: overdue ? c.coral : c.muted,
+                              fontWeight: overdue ? FontWeight.w600 : null,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ]),
+                  ),
                 ],
               ),
             ),
@@ -93,11 +94,14 @@ class PriorityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(Icons.circle, size: 8, color: priorityColor(context, priority)),
-      const SizedBox(width: 4),
-      Text(strings.priorityName(priority), style: TextStyle(fontSize: 12, color: context.nb.muted)),
-    ]);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.circle, size: 8, color: priorityColor(context, priority)),
+        const SizedBox(width: 4),
+        Text(strings.priorityName(priority), style: TextStyle(fontSize: 12, color: context.nb.muted)),
+      ],
+    );
   }
 }
 
@@ -124,59 +128,78 @@ class FocusTaskCard extends StatelessWidget {
     final day = task.dueDate == null
         ? s.noDueDate
         : overdue
-            ? '${s.overdue} · ${friendlyDate(task.dueDate!, s)}'
-            : friendlyDate(task.dueDate!, s);
-    final when = task.dueDate != null && task.dueTime != null ? '$day · ${friendlyTime(task.dueTime!, s)}' : day;
+        ? '${s.overdue} · ${friendlyDate(task.dueDate!, s)}'
+        : friendlyDate(task.dueDate!, s);
+    final when = task.dueDate != null && task.dueTime != null
+        ? '$day · ${friendlyTime(task.dueTime!, s)}'
+        : day;
     return Material(
-      color: c.ink,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        key: const Key('focus-task'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(children: [
-                Expanded(
-                    child: Text(s.mostUrgent,
-                        style: TextStyle(fontSize: 12.5, color: c.onInk.withValues(alpha: 0.7)))),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                      color: priorityColor(context, task.priority).withValues(alpha: 0.25),
-                      borderRadius: BorderRadius.circular(99)),
-                  child: Text(s.priorityName(task.priority),
-                      style: TextStyle(
+      type: MaterialType.transparency,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: DayBookColors.focusGradient,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: const Color(0xFF3A4A2A)),
+        ),
+        child: InkWell(
+          key: const Key('focus-task'),
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(24),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(s.mostUrgent, style: TextStyle(fontSize: 12.5, color: c.muted)),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: priorityColor(context, task.priority).withValues(alpha: 0.25),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        s.priorityName(task.priority),
+                        style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,
-                          color: priorityColor(context, task.priority))),
+                          color: priorityColor(context, task.priority),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ]),
-              const SizedBox(height: 6),
-              Text(task.title,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: c.onInk)),
-              const SizedBox(height: 4),
-              Text(when,
+                const SizedBox(height: 6),
+                Text(
+                  task.title,
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: c.ink),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  when,
                   style: TextStyle(
-                      fontSize: 12.5,
-                      color: overdue ? c.coral : c.onInk.withValues(alpha: 0.7),
-                      fontWeight: overdue ? FontWeight.w600 : null)),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                key: Key('focus-done-${task.id}'),
-                onPressed: onDone,
-                style: FilledButton.styleFrom(
-                  backgroundColor: c.amber,
-                  foregroundColor: const Color(0xFF1E1C19),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    fontSize: 12.5,
+                    color: overdue ? c.coral : c.accent,
+                    fontWeight: overdue ? FontWeight.w600 : null,
+                  ),
                 ),
-                icon: const Icon(Icons.check_rounded, size: 18),
-                label: Text(s.markDone),
-              ),
-            ],
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  key: Key('focus-done-${task.id}'),
+                  onPressed: onDone,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: c.accent,
+                    foregroundColor: c.onAccent,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  ),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: Text(s.markDone),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -200,12 +223,12 @@ List<({String title, List<Task> tasks})> groupTasks(List<Task> tasks, AppStrings
       key = days < 0
           ? s.overdue
           : days == 0
-              ? s.today
-              : days == 1
-                  ? s.tomorrow
-                  : days <= 7
-                      ? s.thisWeek
-                      : s.later;
+          ? s.today
+          : days == 1
+          ? s.tomorrow
+          : days <= 7
+          ? s.thisWeek
+          : s.later;
     }
     groups.putIfAbsent(key, () => []).add(t);
   }
