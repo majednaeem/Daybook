@@ -173,3 +173,22 @@ def test_time_budget_stops_before_the_app_gives_up(client, register, gemini):
     r = chat(client, token, "hi")
     assert r.status_code == 200 and "too long" in r.json()["reply"]
     assert fake.requests == []
+
+
+def test_model_without_thinking_setting_is_retried_without_it(client, register, gemini):
+    token, _ = register()
+    fake = gemini(
+        errors.ClientError(400, {"error": {"message": "Thinking level is not supported for this model.",
+                                           "status": "INVALID_ARGUMENT"}}),
+        answer(text="Hi!"),
+    )
+    r = chat(client, token, "hello there")
+    assert r.status_code == 200 and r.json()["reply"] == "Hi!"
+    assert fake.requests[1]["config"].thinking_config is None
+
+
+def test_unknown_model_says_which_setting_to_fix(client, register, gemini):
+    token, _ = register()
+    gemini(errors.ClientError(404, {"error": {"message": "models/x is not found", "status": "NOT_FOUND"}}))
+    r = chat(client, token, "hello there")
+    assert r.status_code == 503 and "GEMINI_MODEL" in r.json()["detail"]

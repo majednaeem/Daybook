@@ -1,0 +1,19 @@
+# Render's free server sleeps after 15 minutes without visitors, and waking it takes about a minute.
+# This pings it every 10 minutes so the app answers right away.
+# (Render free gives 750 hours a month: enough for one server running all month.)
+name: Keep server awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the health check
+        run: curl -fsS --max-time 90 --retry 2 https://nbot-ai-api.onrender.com/api/v1/health || true
