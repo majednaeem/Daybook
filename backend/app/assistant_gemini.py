@@ -95,14 +95,29 @@ def run_chat_gemini(
             return AssistantResult(reply=canned(user, "slow"), proposals=box.proposals)
         config.http_options = types.HttpOptions(timeout=int(remaining * 1000))  # milliseconds
         try:
-            response = models.generate_content(model=model, contents=contents, config=config)
+            call_started = time.monotonic()
+            try:
+                response = models.generate_content(model=model, contents=contents, config=config)
+            except errors.ClientError as e:
+                # Some models don't take a thinking setting: try once more without it.
+                if e.code == 400 and "think" in str(e).lower() and config.thinking_config is not None:
+                    logger.warning("Model %s rejected the thinking setting; retrying without it", model)
+                    config.thinking_config = None
+                    response = models.generate_content(model=model, contents=contents, config=config)
+                else:
+                    raise
+            logger.info("Gemini answered in %.1fs", time.monotonic() - call_started)
         except errors.ClientError as e:
+            logger.warning("Gemini error %s: %s", e.code, str(e)[:300])
             if e.code == 429:
                 raise AssistantError(429, "Free AI limit reached for now. Try again in a minute (or tomorrow).") from e
             if e.code in (400, 401, 403) and "key" in str(e).lower():
                 raise AssistantError(503, "The GEMINI_API_KEY is not valid.") from e
+            if e.code == 404:
+                raise AssistantError(503, f"The AI model '{model}' was not found. Check GEMINI_MODEL.") from e
             raise AssistantError(502, "The AI service returned an error.") from e
         except errors.APIError as e:
+            logger.warning("Gemini server error %s: %s", e.code, str(e)[:300])
             raise AssistantError(502, "The AI service returned an error.") from e
         except Exception as e:  # network problems and anything unexpected from the SDK
             if _is_timeout(e):
