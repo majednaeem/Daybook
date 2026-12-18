@@ -59,3 +59,9 @@ String monthTitle(DateTime month, AppStrings s) {
   final text = '${s.monthLong(month.month)} ${month.year}';
   return s.isBengali ? toBengaliDigits(text) : text;
 }
+
+/// "Friday, 18 December" / "শুক্রবার, ১৮ ডিসেম্বর"
+String longDate(DateTime d, AppStrings s) {
+  final text = '${s.weekday(d.weekday)}, ${d.day} ${s.monthLong(d.month)}';
+  return s.isBengali ? toBengaliDigits(text) : text;
+}

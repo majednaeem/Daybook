@@ -8,8 +8,10 @@ import '../../core/theme.dart';
 import 'budget_dialog.dart';
 import 'money_form_sheet.dart';
 import 'money_tiles.dart';
+import '../insights/insights_screen.dart';
 
-/// The Finance tab: pick a month, see its totals, its transactions and its budgets.
+/// The Money tab: pick a month, see where the money went, its transactions and its budgets.
+/// New transactions come from the big + button.
 class FinanceScreen extends StatefulWidget {
   const FinanceScreen({super.key, required this.strings, required this.api, this.refreshKey = 0});
 
@@ -33,6 +35,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
   List<Budget> _budgets = [];
   bool _loading = true;
   String? _error;
+  MoneyType? _filter; // null = all
+  String _search = '';
 
   @override
   void initState() {
@@ -92,23 +96,6 @@ class _FinanceScreenState extends State<FinanceScreen> {
     await _load();
   }
 
-  Future<void> _addRecord() async {
-    // New records default to today if we're looking at this month, else the 1st of that month.
-    final now = DateTime.now();
-    final isThisMonth = now.year == _month.year && now.month == _month.month;
-    final result = await showMoneyForm(context,
-        strings: widget.strings,
-        categories: _categories,
-        initialDate: isThisMonth ? dateOnly(now) : _month);
-    if (result == null) return;
-    await _change(() => widget.api.createMoney(
-        type: result.type,
-        amount: result.amount,
-        categoryId: result.categoryId,
-        date: result.date,
-        note: result.note));
-  }
-
   Future<void> _editRecord(MoneyRecord record) async {
     final result = await showMoneyForm(context,
         strings: widget.strings, categories: _categories, record: record, initialDate: record.date);
@@ -137,27 +124,44 @@ class _FinanceScreenState extends State<FinanceScreen> {
         .setBudget(categoryId: result.categoryId, month: _month, amount: result.amount));
   }
 
+  void _openInsights() {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(widget.strings.insights)),
+        body: InsightsScreen(strings: widget.strings, api: widget.api),
+      ),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
-    return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        key: const Key('add-money'),
-        heroTag: null,
-        tooltip: _showBudgets ? s.setBudget : s.addRecord,
-        onPressed: _categories.isEmpty ? null : (_showBudgets ? _addOrEditBudget : _addRecord),
-        child: const Icon(Icons.add),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(Gap.md, Gap.sm, Gap.md, 96),
-          children: [
-            _monthSwitcher(s),
-            const SizedBox(height: Gap.sm),
-            if (_summary != null) SummaryCard(summary: _summary!, strings: s),
-            const SizedBox(height: Gap.md),
-            SegmentedButton<bool>(
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 4),
+            child: Row(children: [
+              Expanded(
+                  child: Text(s.moneyTitle,
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700))),
+              OutlinedButton.icon(
+                key: const Key('open-insights'),
+                onPressed: _openInsights,
+                icon: const Icon(Icons.insights_rounded, size: 18),
+                label: Text(s.insights),
+              ),
+            ]),
+          ),
+          _monthSwitcher(s),
+          const SizedBox(height: 8),
+          if (_summary != null) SpendingCard(summary: _summary!, strings: s),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<bool>(
               segments: [
                 ButtonSegment(value: false, label: Text(s.records)),
                 ButtonSegment(value: true, label: Text(s.budgets)),
@@ -166,10 +170,37 @@ class _FinanceScreenState extends State<FinanceScreen> {
               showSelectedIcon: false,
               onSelectionChanged: (v) => setState(() => _showBudgets = v.first),
             ),
-            const SizedBox(height: Gap.md),
-            ..._listItems(s),
+          ),
+          const SizedBox(height: 12),
+          if (!_showBudgets && _records.isNotEmpty) ...[
+            TextField(
+              key: const Key('money-search'),
+              onChanged: (v) => setState(() => _search = v.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: s.searchMoney,
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(99)),
+                enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(99), borderSide: BorderSide(color: context.nb.line)),
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, children: [
+              for (final (value, label) in [(null, s.all), (MoneyType.expense, s.expense), (MoneyType.income, s.income)])
+                ChoiceChip(
+                  key: Key('filter-${value?.name ?? 'all'}'),
+                  label: Text(label),
+                  selected: _filter == value,
+                  labelStyle: TextStyle(
+                      color: _filter == value ? context.nb.onInk : context.nb.ink, fontWeight: FontWeight.w600),
+                  onSelected: (_) => setState(() => _filter = value),
+                ),
+            ]),
+            const SizedBox(height: 8),
           ],
-        ),
+          ..._listItems(s),
+        ],
       ),
     );
   }
@@ -200,6 +231,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   List<Widget> _listItems(AppStrings s) {
+    final c = context.nb;
     if (_loading && _summary == null) {
       return const [Center(child: Padding(padding: EdgeInsets.all(Gap.lg), child: CircularProgressIndicator()))];
     }
@@ -209,24 +241,63 @@ class _FinanceScreenState extends State<FinanceScreen> {
         TextButton(onPressed: _load, child: Text(s.retry)),
       ];
     }
-    final hint = TextStyle(color: Theme.of(context).colorScheme.outline);
+    final hint = TextStyle(color: c.muted);
     if (_showBudgets) {
-      if (_budgets.isEmpty) return [Text(s.noBudgets, textAlign: TextAlign.center, style: hint)];
       return [
+        if (_budgets.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(s.noBudgets, textAlign: TextAlign.center, style: hint),
+          ),
         for (final b in _budgets)
           Padding(
             padding: const EdgeInsets.only(bottom: Gap.sm),
             child: BudgetTile(budget: b, strings: s, onTap: () => _addOrEditBudget(b)),
           ),
+        const SizedBox(height: 4),
+        OutlinedButton.icon(
+          key: const Key('add-budget'),
+          onPressed: _categories.isEmpty ? null : _addOrEditBudget,
+          icon: const Icon(Icons.add_rounded),
+          label: Text(s.setBudget),
+        ),
       ];
     }
-    if (_records.isEmpty) return [Text(s.noRecords, textAlign: TextAlign.center, style: hint)];
-    return [
-      for (final r in _records)
+    if (_records.isEmpty) {
+      return [
         Padding(
-          padding: const EdgeInsets.only(bottom: Gap.sm),
-          child: MoneyTile(record: r, strings: s, onTap: () => _editRecord(r)),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Text(s.noRecords, textAlign: TextAlign.center, style: hint),
         ),
+      ];
+    }
+    final shown = _records.where((r) {
+      if (_filter != null && r.type != _filter) return false;
+      if (_search.isEmpty) return true;
+      return [r.note ?? '', r.categoryEn, r.categoryBn].any((t) => t.toLowerCase().contains(_search));
+    }).toList();
+    if (shown.isEmpty) return [Text(s.nothingFound, textAlign: TextAlign.center, style: hint)];
+
+    final days = <DateTime, List<MoneyRecord>>{};
+    for (final r in shown) {
+      days.putIfAbsent(dateOnly(r.date), () => []).add(r);
+    }
+    return [
+      for (final MapEntry(key: day, value: records) in days.entries) ...[
+        SectionLabel(friendlyDate(day, s), trailing: dayTotal(records, s)),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(children: [
+              for (var i = 0; i < records.length; i++) ...[
+                if (i > 0) const Divider(indent: 68, endIndent: 16),
+                MoneyTile(record: records[i], strings: s, onTap: () => _editRecord(records[i])),
+              ],
+            ]),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
     ];
   }
 }

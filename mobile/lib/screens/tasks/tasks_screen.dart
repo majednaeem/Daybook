@@ -7,7 +7,8 @@ import '../../core/theme.dart';
 import 'task_form_sheet.dart';
 import 'task_tile.dart';
 
-/// The Tasks tab: open and finished tasks, add with +, tap to edit, tick to finish.
+/// The Tasks tab: open and finished tasks in groups (overdue, today, this week...),
+/// tap to edit, tick to finish. New tasks come from the big + button.
 class TasksScreen extends StatefulWidget {
   const TasksScreen({super.key, required this.strings, required this.api, this.refreshKey = 0});
 
@@ -71,16 +72,6 @@ class _TasksScreenState extends State<TasksScreen> {
     await _load();
   }
 
-  Future<void> _add() async {
-    final result = await showTaskForm(context, strings: widget.strings);
-    if (result == null) return; // closed without saving
-    await _change(() => widget.api.createTask(
-          title: result.title,
-          priority: result.priority,
-          dueDate: result.dueDate,
-        ));
-  }
-
   Future<void> _edit(Task task) async {
     final result = await showTaskForm(context, strings: widget.strings, task: task);
     if (result == null) return;
@@ -103,21 +94,35 @@ class _TasksScreenState extends State<TasksScreen> {
     await _change(() => widget.api.updateTask(task.id, isDone: !task.isDone));
   }
 
+  /// The task to show first: overdue or high priority, then the earliest due date.
+  Task? get _focus {
+    if (_showDone || _tasks.length < 2) return null;
+    final now = DateTime.now();
+    final urgent = _tasks.where((t) => t.isOverdue(now) || t.priority == Priority.high).toList()
+      ..sort((a, b) => (a.dueDate ?? DateTime(9999)).compareTo(b.dueDate ?? DateTime(9999)));
+    return urgent.isEmpty ? null : urgent.first;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
-    return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        key: const Key('add-task'),
-        heroTag: null, // several tabs have a + button; without this Flutter's page animation crashes
-        tooltip: s.addTask,
-        onPressed: _add,
-        child: const Icon(Icons.add),
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.md, Gap.sm, Gap.md, Gap.sm),
+    return Column(
+      children: [
+        ScreenHeader(
+          title: s.myTasks,
+          actions: [
+            if (!_showDone && _tasks.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Text(s.tasksLeft(_tasks.length),
+                    style: TextStyle(color: context.nb.muted, fontSize: 13)),
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+          child: SizedBox(
+            width: double.infinity,
             child: SegmentedButton<bool>(
               segments: [
                 ButtonSegment(value: false, label: Text(s.openTasks)),
@@ -131,13 +136,14 @@ class _TasksScreenState extends State<TasksScreen> {
               },
             ),
           ),
-          Expanded(child: _body(s)),
-        ],
-      ),
+        ),
+        Expanded(child: _body(s)),
+      ],
     );
   }
 
   Widget _body(AppStrings s) {
+    final c = context.nb;
     if (_loading && _tasks.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -154,24 +160,52 @@ class _TasksScreenState extends State<TasksScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(Gap.lg),
-          child: Text(_showDone ? s.noDoneTasks : s.noOpenTasks,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Theme.of(context).colorScheme.outline)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(_showDone ? Icons.inventory_2_outlined : Icons.wb_sunny_outlined, size: 44, color: c.stone),
+            const SizedBox(height: 12),
+            Text(_showDone ? s.noDoneTasks : s.noOpenTasks,
+                textAlign: TextAlign.center, style: TextStyle(color: c.muted)),
+          ]),
         ),
       );
     }
+    final focus = _focus;
+    final rest = _tasks.where((t) => t.id != focus?.id).toList();
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, 96),
-        itemCount: _tasks.length,
-        separatorBuilder: (_, _) => const SizedBox(height: Gap.sm),
-        itemBuilder: (context, i) => TaskTile(
-          task: _tasks[i],
-          strings: s,
-          onToggle: () => _toggleDone(_tasks[i]),
-          onTap: () => _edit(_tasks[i]),
-        ),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          if (focus != null) ...[
+            FocusTaskCard(
+              task: focus,
+              strings: s,
+              onDone: () => _toggleDone(focus),
+              onTap: () => _edit(focus),
+            ),
+            const SizedBox(height: 16),
+          ],
+          for (final group in groupTasks(rest, s, DateTime.now())) ...[
+            SectionLabel(group.title),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(children: [
+                  for (var i = 0; i < group.tasks.length; i++) ...[
+                    if (i > 0) const Divider(indent: 56, endIndent: 16),
+                    TaskTile(
+                      task: group.tasks[i],
+                      strings: s,
+                      onToggle: () => _toggleDone(group.tasks[i]),
+                      onTap: () => _edit(group.tasks[i]),
+                    ),
+                  ],
+                ]),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+        ],
       ),
     );
   }

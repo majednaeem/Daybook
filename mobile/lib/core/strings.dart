@@ -18,7 +18,11 @@ class AppStrings {
   String get appName => 'Nbot AI';
   String get home => _t('Home', 'হোম');
   String get tasks => _t('Tasks', 'কাজ');
-  String get finance => _t('Finance', 'অর্থ');
+  String get finance => _t('Money', 'টাকা');
+  String get ai => _t('AI', 'AI');
+  String get addNew => _t('Add new', 'নতুন যোগ করুন');
+  String get savedOk => _t('Saved ✓', 'সেভ হয়েছে ✓');
+  String get settings => _t('Settings', 'সেটিংস');
   String get insights => _t('Insights', 'বিশ্লেষণ');
   String get assistant => _t('AI Assistant', 'এআই সহকারী');
   String get switchLanguage => _t('বাংলা', 'English');
@@ -72,7 +76,21 @@ class AppStrings {
           : const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])
       .elementAt(month - 1);
 
+  String weekday(int day) => (isBengali
+          ? const ['সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার', 'রবিবার']
+          : const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
+      .elementAt(day - 1);
+  String get thisWeek => _t('This week', 'এই সপ্তাহে');
+  String get later => _t('Later', 'পরে');
+
   // Tasks
+  String get task => _t('Task', 'কাজ');
+  String get myTasks => _t('My tasks', 'আমার কাজ');
+  String tasksLeft(int n) => _t('$n left', '${toBengaliDigits('$n')}টা বাকি');
+  String get mostUrgent => _t('Most urgent', 'সবচেয়ে জরুরি');
+  String get markDone => _t('Mark done', 'শেষ হয়েছে');
+  String get aiTip => _t('Tip: you can also tell the AI, "remind me to pay rent on the 1st".',
+      'টিপস: AI-কেও বলতে পারেন, "১ তারিখে বাসা ভাড়া দেওয়ার কথা মনে করিয়ে দিও"।');
   String get openTasks => _t('To do', 'বাকি');
   String get doneTasks => _t('Done', 'শেষ');
   String get addTask => _t('Add task', 'কাজ যোগ করুন');
@@ -104,6 +122,14 @@ class AppStrings {
       .elementAt(month - 1);
 
   // Finance
+  String get moneyTitle => _t('Money', 'টাকার হিসাব');
+  String get searchMoney => _t('Search notes or categories', 'নোট বা ক্যাটাগরি খুঁজুন');
+  String get all => _t('All', 'সব');
+  String get nothingFound => _t('Nothing found', 'কিছু পাওয়া যায়নি');
+  String get otherCategories => _t('Other', 'অন্যান্য');
+  String get note => _t('Note', 'নোট');
+  String get addANote => _t('Add a note', 'নোট লিখুন');
+  String get typeAmountHint => _t('Tap the keys to enter the amount', 'বোতাম চেপে টাকার পরিমাণ লিখুন');
   String get income => _t('Income', 'আয়');
   String get expense => _t('Expense', 'খরচ');
   String get balance => _t('Balance', 'অবশিষ্ট');
@@ -123,8 +149,8 @@ class AppStrings {
   String get deleteRecordQuestion => _t('Delete this transaction?', 'লেনদেনটি মুছে ফেলবেন?');
   String get noRecords => _t('No transactions this month. Tap + to add one.',
       'এই মাসে কোনো লেনদেন নেই। + চেপে যোগ করুন।');
-  String get noBudgets => _t('No budgets this month. Tap + to set a spending limit for a category.',
-      'এই মাসে কোনো বাজেট নেই। + চেপে কোনো ক্যাটাগরির খরচের সীমা ঠিক করুন।');
+  String get noBudgets => _t('No budgets this month. Set a spending limit for a category.',
+      'এই মাসে কোনো বাজেট নেই। কোনো ক্যাটাগরির খরচের সীমা ঠিক করুন।');
   String get setBudget => _t('Set budget', 'বাজেট ঠিক করুন');
   String get monthlyLimit => _t('Monthly limit (৳)', 'মাসিক সীমা (৳)');
   String spentOf(String spent, String limit) => _t('$spent of $limit', '$limit-এর মধ্যে $spent');
@@ -133,6 +159,17 @@ class AppStrings {
   String get deleteBudgetQuestion => _t('Delete this budget?', 'বাজেটটি মুছে ফেলবেন?');
 
   // Home
+  String leftThisMonth(String month) => _t('Left in $month', '$month-এ হাতে আছে');
+  String spendingVsLastMonth(int percent) {
+    final p = isBengali ? toBengaliDigits('${percent.abs()}') : '${percent.abs()}';
+    return percent <= 0
+        ? _t('▼ $p% less spent than last month', '▼ গত মাসের চেয়ে $p% কম খরচ')
+        : _t('▲ $p% more spent than last month', '▲ গত মাসের চেয়ে $p% বেশি খরচ');
+  }
+  String get spent => _t('spent', 'খরচ');
+  String get seeAll => _t('See all', 'সব দেখুন');
+  String get askExample => _t('Ask Nbot: "How much did I spend on food this month?"',
+      'Nbot-কে জিজ্ঞেস করুন: "এই মাসে খাবারে কত খরচ হলো?"');
   String get thisMonth => _t('This month', 'এই মাস');
   String get todayTasks => _t("Today's tasks", 'আজকের কাজ');
   String get nothingDueToday =>
@@ -149,6 +186,10 @@ class AppStrings {
   String get tapAMonth => _t('Tap a month to see its numbers.', 'সংখ্যা দেখতে কোনো মাসে চাপুন।');
 
   // AI assistant
+  String get assistantTagline => _t('Your money and tasks helper', 'আপনার টাকা আর কাজের সহকারী');
+  List<String> get chatSuggestions => isBengali
+      ? const ['এই মাসে কত খরচ হলো?', 'এই সপ্তাহে কোন কাজ বাকি?', 'আজ রিকশায় ৫০ টাকা খরচ']
+      : const ['How much did I spend this month?', 'What tasks are due this week?', 'Add 50 taka rickshaw today'];
   String get askNbot => _t('Ask Nbot…', 'Nbot-কে জিজ্ঞেস করুন…');
   String get send => _t('Send', 'পাঠান');
   String get thinking => _t('Nbot is thinking…', 'Nbot ভাবছে…');

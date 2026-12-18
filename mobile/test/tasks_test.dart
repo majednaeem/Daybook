@@ -9,9 +9,10 @@ import 'fake_backend.dart';
 Future<FakeBackend> _openTasks(WidgetTester tester, [void Function(FakeBackend)? setup]) async {
   final backend = FakeBackend();
   setup?.call(backend);
+  usePhoneScreen(tester);
   await tester.pumpWidget(NbotApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(NavigationDestination, 'Tasks'));
+  await tester.tap(find.byKey(const Key('tab-1')));
   await tester.pumpAndSettle();
   return backend;
 }
@@ -31,25 +32,26 @@ void main() {
     expect(find.text('High'), findsOneWidget);
     expect(find.text('Old finished'), findsNothing);
 
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.text('Done').first);
     await tester.pumpAndSettle();
     expect(find.text('Old finished'), findsOneWidget);
     expect(find.text('Buy rice'), findsNothing);
   });
 
-  testWidgets('add a task with +', (tester) async {
+  testWidgets('add a task with the big +', (tester) async {
     final backend = await _openTasks(tester);
-    await tester.tap(find.byKey(const Key('add-task')));
+    // On the Tasks tab, + opens the sheet on "Task".
+    await tester.tap(find.byKey(const Key('add-button')));
     await tester.pumpAndSettle();
 
     // Saving an empty title is blocked
-    await tester.tap(find.byKey(const Key('save-task')));
+    await tester.tap(find.byKey(const Key('save-new')));
     await tester.pumpAndSettle();
     expect(find.text('Write a title'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('task-title')), 'Call mother');
-    await tester.tap(find.text('Low'));
-    await tester.tap(find.byKey(const Key('save-task')));
+    await tester.tap(find.byKey(const Key('priority-low')));
+    await tester.tap(find.byKey(const Key('save-new')));
     await tester.pumpAndSettle();
 
     expect(find.text('Call mother'), findsOneWidget);
@@ -94,6 +96,7 @@ void main() {
 
   testWidgets('overdue task is marked', (tester) async {
     await _openTasks(tester, (b) => b.addTask('Late one', due: '2020-01-01'));
-    expect(find.textContaining('Overdue'), findsOneWidget);
+    expect(find.textContaining('Overdue'), findsWidgets);
   });
 }
+
