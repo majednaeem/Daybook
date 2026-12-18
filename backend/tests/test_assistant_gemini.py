@@ -108,3 +108,28 @@ def test_free_limit_reached_is_a_429_with_a_clear_message(client, register, gemi
     assert "limit" in r.json()["detail"]
     # Nothing is stored when the AI fails.
     assert client.get("/api/v1/assistant/history", headers=auth(token)).json() == []
+
+
+def test_real_gemini_client_stays_open(monkeypatch):
+    """Regression: the genai.Client used to be dropped right away, which closed its
+    connection, so every chat failed with "Could not reach the AI service."."""
+    import gc
+
+    from app.config import get_settings
+    from app.routers import assistant as router
+
+    settings = get_settings()
+    monkeypatch.setattr(settings, "ai_provider", "gemini")
+    monkeypatch.setattr(settings, "gemini_api_key", "test-key")
+    router._gemini_client.cache_clear()
+    engine = get_engine()
+    gc.collect()
+    models = engine.args[0]
+    assert models._api_client._httpx_client.is_closed is False
+    router._gemini_client.cache_clear()
+
+
+def test_pasted_key_is_stripped():
+    from app.config import Settings
+
+    assert Settings(gemini_api_key="  AQ.abc\n").gemini_api_key == "AQ.abc"

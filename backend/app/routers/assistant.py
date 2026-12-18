@@ -1,6 +1,6 @@
 """Chat with the AI assistant. Needs GEMINI_API_KEY (free) or ANTHROPIC_API_KEY in the server settings."""
 
-from functools import partial
+from functools import lru_cache, partial
 from typing import Protocol
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -56,10 +56,19 @@ def get_engine() -> Engine:
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "AI assistant is not set up. Add GEMINI_API_KEY to the server settings and restart it.",
         )
+    return partial(run_chat_gemini, _gemini_client(settings.gemini_api_key).models, settings.gemini_model)
+
+
+@lru_cache(maxsize=1)
+def _gemini_client(api_key: str):
+    """One Gemini client for the whole server.
+
+    It must stay referenced: when a genai.Client is garbage-collected it closes its
+    connection, and the next request fails with "client has been closed".
+    """
     from google import genai
 
-    client = genai.Client(api_key=settings.gemini_api_key)
-    return partial(run_chat_gemini, client.models, settings.gemini_model)
+    return genai.Client(api_key=api_key)
 
 
 def _recent(user: User, db: Session, limit: int) -> list[ChatMessage]:
