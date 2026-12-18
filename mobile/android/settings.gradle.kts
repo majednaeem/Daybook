@@ -12,6 +12,8 @@ pluginManagement {
 
     repositories {
         google()
+        // Google's copy of Maven Central, tried first: helps when Maven Central rate-limits CI.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
