@@ -7,6 +7,7 @@ import 'package:nbot_ai/core/token_store.dart';
 import 'fake_backend.dart';
 
 Future<void> _start(WidgetTester tester, FakeBackend backend, TokenStore store) async {
+  usePhoneScreen(tester);
   await tester.pumpWidget(NbotApp(apiClient: backend.client(), tokenStore: store));
   await tester.pumpAndSettle();
 }
@@ -30,9 +31,10 @@ void main() {
     expect(find.text('Server connected'), findsOneWidget);
     expect(store.ownerKey, 'the-owner-key');
     expect(await store.read(), 'good-token');
-    for (final label in ['Home', 'Tasks', 'Finance', 'Insights', 'AI Assistant']) {
-      expect(find.widgetWithText(NavigationDestination, label), findsOneWidget);
+    for (final label in ['Home', 'Tasks', 'Money', 'AI']) {
+      expect(find.descendant(of: find.byKey(Key('tab-${['Home', 'Tasks', 'Money', 'AI'].indexOf(label)}')), matching: find.text(label)), findsOneWidget);
     }
+    expect(find.byKey(const Key('add-button')), findsOneWidget);
     // No sign-out in single-owner mode.
     await tester.tap(find.byKey(const Key('account-menu')));
     await tester.pumpAndSettle();
@@ -100,6 +102,6 @@ void main() {
 
     expect(backend.ownerLanguage, 'bn');
     expect(find.text('হ্যালো, নাঈম'), findsOneWidget);
-    expect(find.widgetWithText(NavigationDestination, 'কাজ'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('tab-1')), matching: find.text('কাজ')), findsOneWidget);
   });
 }

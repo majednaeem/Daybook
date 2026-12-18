@@ -6,14 +6,10 @@ import '../../core/models.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 
-/// Chart colors. Blue and orange stay distinct for colour-blind readers too.
-/// Each mode has its own tuned shade (not an automatic flip).
+/// Chart colors from the Nbot theme: green for income, coral for expense.
 class ChartColors {
-  /// Blue: income, and the single-series category bars.
-  static Color income(BuildContext c) => _dark(c) ? const Color(0xFF338CED) : const Color(0xFF257DE0);
-  /// Orange: expense.
-  static Color expense(BuildContext c) => _dark(c) ? const Color(0xFFE76624) : const Color(0xFFF47230);
-  static bool _dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
+  static Color income(BuildContext c) => c.nb.green;
+  static Color expense(BuildContext c) => c.nb.coral;
 }
 
 /// Only for drawing bar lengths. Shown numbers always use the exact text from the server.

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
+import '../../core/category_look.dart';
 import '../../core/formatting.dart';
 import '../../core/models.dart';
 import '../../core/strings.dart';
@@ -148,15 +149,45 @@ class _AssistantScreenState extends State<AssistantScreen> {
     }
   }
 
+  void _ask(String text) {
+    _input.text = text;
+    _send();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
+    final c = context.nb;
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 8, 4),
+          child: Row(children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: c.ink,
+              child: Icon(Icons.auto_awesome, color: c.amber, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Nbot', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                Text(s.assistantTagline, style: TextStyle(fontSize: 12, color: c.muted)),
+              ]),
+            ),
+            if (_items.isNotEmpty && !_sending)
+              IconButton(
+                key: const Key('clear-chat'),
+                tooltip: s.clearChat,
+                onPressed: _clear,
+                icon: Icon(Icons.delete_outline_rounded, color: c.muted),
+              ),
+          ]),
+        ),
         Expanded(
           child: ListView(
             controller: _scroll,
-            padding: const EdgeInsets.all(Gap.md),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             children: [
               _Bubble(fromUser: false, text: s.chatWelcome),
               if (!_loaded) const Center(child: Padding(padding: EdgeInsets.all(Gap.md), child: CircularProgressIndicator())),
@@ -176,53 +207,55 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   child: Row(children: [
                     const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                     const SizedBox(width: Gap.sm),
-                    Text(s.thinking, key: const Key('thinking')),
+                    Text(s.thinking, key: const Key('thinking'), style: TextStyle(color: c.muted)),
                   ]),
                 ),
-              if (_items.isNotEmpty && !_sending)
-                Align(
-                  child: TextButton.icon(
-                    key: const Key('clear-chat'),
-                    onPressed: _clear,
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: Text(s.clearChat),
-                  ),
+              if (_loaded && _items.isEmpty && !_sending)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final q in s.chatSuggestions)
+                      ActionChip(label: Text(q, style: const TextStyle(fontSize: 12.5)), onPressed: () => _ask(q)),
+                  ]),
                 ),
             ],
           ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(Gap.md, Gap.xs, Gap.sm, Gap.sm),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('chat-input'),
-                    controller: _input,
-                    minLines: 1,
-                    maxLines: 4,
-                    maxLength: 2000,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _send(),
-                    decoration: InputDecoration(
-                      hintText: s.askNbot,
-                      counterText: '',
-                      border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(24))),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
-                    ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('chat-input'),
+                  controller: _input,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: 2000,
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _send(),
+                  decoration: InputDecoration(
+                    hintText: s.askNbot,
+                    counterText: '',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(26)),
+                    enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(26), borderSide: BorderSide(color: c.line)),
+                    focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(26), borderSide: BorderSide(color: c.ink)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
                   ),
                 ),
-                const SizedBox(width: Gap.xs),
-                IconButton.filled(
-                  key: const Key('chat-send'),
-                  tooltip: s.send,
-                  onPressed: _sending ? null : _send,
-                  icon: const Icon(Icons.send),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 10),
+              IconButton.filled(
+                key: const Key('chat-send'),
+                tooltip: s.send,
+                onPressed: _sending ? null : _send,
+                style: IconButton.styleFrom(
+                    backgroundColor: c.ink, foregroundColor: c.onInk, fixedSize: const Size(48, 48)),
+                icon: const Icon(Icons.arrow_forward_rounded),
+              ),
+            ],
           ),
         ),
       ],
@@ -238,20 +271,27 @@ class _Bubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.nb;
+    const r = Radius.circular(18);
     return Align(
       alignment: fromUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: Gap.sm),
-        padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
-        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.82),
         decoration: BoxDecoration(
-          color: fromUser ? scheme.primary : scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(16),
+          color: fromUser ? c.ink : c.card,
+          border: fromUser ? null : Border.all(color: c.line),
+          borderRadius: BorderRadius.only(
+            topLeft: r,
+            topRight: r,
+            bottomLeft: fromUser ? r : const Radius.circular(6),
+            bottomRight: fromUser ? const Radius.circular(6) : r,
+          ),
         ),
         child: SelectableText(
           text,
-          style: TextStyle(color: fromUser ? scheme.onPrimary : scheme.onSurface),
+          style: TextStyle(color: fromUser ? c.onInk : c.ink, fontSize: 14, height: 1.45),
         ),
       ),
     );
@@ -296,46 +336,72 @@ class _ProposalCard extends StatelessWidget {
       ];
     }
 
+    final c = context.nb;
+    final look = proposal.isTransaction
+        ? categoryLook(context, d['category_en'] as String? ?? '')
+        : (icon: Icons.check_box_rounded, color: c.green, background: c.greenSoft);
+
     final Widget footer = switch (proposal.state) {
-      ProposalState.saved => Row(children: [
-          const Icon(Icons.check_circle, color: Colors.green, size: 18),
-          const SizedBox(width: Gap.xs),
-          Text(s.saved, key: const Key('proposal-saved')),
-        ]),
-      ProposalState.dismissed => Text(s.dismissed, style: text.bodySmall),
-      _ => Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            TextButton(
-              onPressed: proposal.state == ProposalState.saving ? null : onDismiss,
-              child: Text(s.dismiss),
-            ),
+      ProposalState.saved => Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(color: c.greenSoft, borderRadius: BorderRadius.circular(99)),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.check_rounded, color: c.green, size: 18),
             const SizedBox(width: Gap.xs),
-            FilledButton(
-              key: const Key('proposal-save'),
-              onPressed: proposal.state == ProposalState.saving ? null : onSave,
-              child: Text(s.save),
+            Text(s.saved,
+                key: const Key('proposal-saved'),
+                style: TextStyle(color: c.green, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      ProposalState.dismissed => Text(s.dismissed, style: text.bodySmall?.copyWith(color: c.muted)),
+      _ => Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                key: const Key('proposal-save'),
+                onPressed: proposal.state == ProposalState.saving ? null : onSave,
+                child: Text(s.save),
+              ),
+            ),
+            const SizedBox(width: Gap.sm),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: proposal.state == ProposalState.saving ? null : onDismiss,
+                child: Text(s.dismiss),
+              ),
             ),
           ],
         ),
     };
 
-    return Card(
+    return Container(
       key: const Key('proposal'),
-      margin: const EdgeInsets.only(bottom: Gap.sm, right: Gap.lg),
-      child: Padding(
-        padding: const EdgeInsets.all(Gap.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(s.suggestion, style: text.labelSmall),
-            const SizedBox(height: Gap.xs),
-            Text(title, style: text.titleSmall),
-            for (final l in lines) Text(l),
-            const SizedBox(height: Gap.sm),
-            footer,
-          ],
-        ),
+      margin: const EdgeInsets.only(bottom: 10, right: 24),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.card,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            IconBadge(icon: look.icon, color: look.color, background: look.background),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.suggestion, style: TextStyle(fontSize: 12, color: c.muted)),
+                const SizedBox(height: 2),
+                Text(title, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700)),
+                for (final l in lines) Text(l, style: TextStyle(fontSize: 12.5, color: c.muted)),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 12),
+          footer,
+        ],
       ),
     );
   }

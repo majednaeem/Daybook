@@ -13,9 +13,10 @@ final _today = isoDate(DateTime.now());
 Future<FakeBackend> _openFinance(WidgetTester tester, [void Function(FakeBackend)? setup]) async {
   final backend = FakeBackend();
   setup?.call(backend);
+  usePhoneScreen(tester);
   await tester.pumpWidget(NbotApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
   await tester.pumpAndSettle();
-  await tester.tap(find.widgetWithText(NavigationDestination, 'Finance'));
+  await tester.tap(find.byKey(const Key('tab-2')));
   await tester.pumpAndSettle();
   return backend;
 }
@@ -34,41 +35,71 @@ void main() {
     expect(find.textContaining('lunch'), findsOneWidget);
   });
 
-  testWidgets('add an expense; empty or wrong amount is blocked', (tester) async {
+  testWidgets('add an expense with the + keypad; missing amount or category is blocked', (tester) async {
     final backend = await _openFinance(tester);
     expect(find.text('No transactions this month. Tap + to add one.'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('add-money')));
+    await tester.tap(find.byKey(const Key('add-button')));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('money-amount')), 'abc');
-    await tester.tap(find.byKey(const Key('save-money')));
+    await tester.tap(find.byKey(const Key('save-new')));
     await tester.pumpAndSettle();
     expect(find.text('Enter an amount above 0, like 450 or 99.50'), findsOneWidget);
+
+    for (final k in ['4', '5', '0']) {
+      await tester.tap(find.byKey(Key('key-$k')));
+    }
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const Key('add-amount'))).data, '450');
+    await tester.tap(find.byKey(const Key('save-new')));
+    await tester.pumpAndSettle();
     expect(find.text('Choose a category'), findsOneWidget);
 
-    await tester.enterText(find.byKey(const Key('money-amount')), '৪৫০'); // Bengali digits work
-    await tester.tap(find.byKey(const Key('money-category-MoneyType.expense')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Food').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('save-money')));
+    await tester.tap(find.byKey(const Key('cat-Food')));
+    await tester.enterText(find.byKey(const Key('add-note')), 'lunch');
+    await tester.tap(find.byKey(const Key('save-new')));
     await tester.pumpAndSettle();
 
     expect(backend.records.single['amount'], '450.00');
     expect(backend.records.single['category_id'], 'c-food');
+    expect(backend.records.single['note'], 'lunch');
     expect(find.text('−৳450'), findsOneWidget);
+  });
+
+  testWidgets('keypad: backspace, one dot, two decimals', (tester) async {
+    await _openFinance(tester);
+    await tester.tap(find.byKey(const Key('add-button')));
+    await tester.pumpAndSettle();
+    for (final k in ['.', '1', '2', 'back', '.', '5', '.', '0', '9']) {
+      await tester.tap(find.byKey(Key('key-$k')));
+    }
+    await tester.pump();
+    expect(tester.widget<Text>(find.byKey(const Key('add-amount'))).data, '1.50');
   });
 
   testWidgets('income only offers income categories', (tester) async {
     await _openFinance(tester);
-    await tester.tap(find.byKey(const Key('add-money')));
+    await tester.tap(find.byKey(const Key('add-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Income').last);
+    await tester.tap(find.byKey(const Key('mode-income')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('money-category-MoneyType.income')));
+    expect(find.byKey(const Key('cat-Salary')), findsOneWidget);
+    expect(find.byKey(const Key('cat-Food')), findsNothing);
+  });
+
+  testWidgets('search and filter the list', (tester) async {
+    await _openFinance(tester, (b) {
+      b.addRecord('expense', '100', 'c-food', _today, note: 'rice');
+      b.addRecord('income', '1000', 'c-salary', _today);
+    });
+    await tester.tap(find.byKey(const Key('filter-income')));
     await tester.pumpAndSettle();
-    expect(find.text('Salary'), findsWidgets);
-    expect(find.text('Food'), findsNothing);
+    expect(find.text('−৳100'), findsNothing);
+    expect(find.text('+৳1,000'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('filter-all')));
+    await tester.enterText(find.byKey(const Key('money-search')), 'ric');
+    await tester.pumpAndSettle();
+    expect(find.text('−৳100'), findsOneWidget);
+    expect(find.text('+৳1,000'), findsNothing);
   });
 
   testWidgets('edit and delete a transaction', (tester) async {
@@ -120,11 +151,11 @@ void main() {
     expect(backend.budgets.single['amount'], '6000.00');
   });
 
-  testWidgets('set a new budget from +', (tester) async {
+  testWidgets('set a new budget', (tester) async {
     final backend = await _openFinance(tester);
     await tester.tap(find.text('Budgets'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('add-money')));
+    await tester.tap(find.byKey(const Key('add-budget')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('budget-category')));
     await tester.pumpAndSettle();

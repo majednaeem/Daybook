@@ -13,10 +13,17 @@ final _today = isoDate(DateTime.now());
 Future<FakeBackend> _start(WidgetTester tester, {void Function(FakeBackend)? setup, String? tab}) async {
   final backend = FakeBackend();
   setup?.call(backend);
+  usePhoneScreen(tester);
   await tester.pumpWidget(NbotApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
   await tester.pumpAndSettle();
-  if (tab != null) {
-    await tester.tap(find.widgetWithText(NavigationDestination, tab));
+  if (tab == 'Insights') {
+    await tester.tap(find.byKey(const Key('tab-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-insights')));
+    await tester.pumpAndSettle();
+  } else if (tab != null) {
+    const tabs = {'Home': 0, 'Tasks': 1, 'Finance': 2, 'AI Assistant': 3};
+    await tester.tap(find.byKey(Key('tab-${tabs[tab]}')));
     await tester.pumpAndSettle();
   }
   return backend;
@@ -35,9 +42,9 @@ void main() {
     expect(find.text('৳300'), findsWidgets);
 
     backend.addRecord('expense', '200', 'c-food', _today);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Tasks'));
+    await tester.tap(find.byKey(const Key('tab-1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Home'));
+    await tester.tap(find.byKey(const Key('tab-0')));
     await tester.pumpAndSettle();
     expect(find.text('৳500'), findsWidgets);
   });
@@ -147,7 +154,8 @@ void main() {
     final backend = FakeBackend();
     final store = MemoryTokenStore();
     final api = backend.client();
-    await tester.pumpWidget(NbotApp(apiClient: api, tokenStore: store));
+    usePhoneScreen(tester);
+  await tester.pumpWidget(NbotApp(apiClient: api, tokenStore: store));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('change-server')));
     await tester.pumpAndSettle();

@@ -78,7 +78,7 @@ class _NbotAppState extends State<NbotApp> {
           strings: strings,
           api: _api,
           auth: _auth,
-          languageButton: languageButton,
+          onToggleLanguage: _toggleLanguage,
         ),
     };
 

@@ -1,3 +1,5 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Size;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -261,3 +263,10 @@ class FakeBackend {
   ApiClient client() => ApiClient(baseUrl: 'http://test', httpClient: MockClient(handle));
 }
 
+
+/// Tests run on a phone-sized screen (390 × 844), like the real app.
+void usePhoneScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
