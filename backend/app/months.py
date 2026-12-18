@@ -25,6 +25,12 @@ def next_month(first_day: date) -> date:
     return date(first_day.year, first_day.month + 1, 1)
 
 
+def previous_month(first_day: date) -> date:
+    if first_day.month == 1:
+        return date(first_day.year - 1, 12, 1)
+    return date(first_day.year, first_day.month - 1, 1)
+
+
 def month_text(first_day: date) -> str:
     return f"{first_day.year:04d}-{first_day.month:02d}"
 

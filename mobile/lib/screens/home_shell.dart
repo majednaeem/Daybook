@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../core/api_client.dart';
 import '../core/auth_controller.dart';
 import '../core/strings.dart';
-import 'home_screen.dart';
+import 'assistant/assistant_screen.dart';
 import 'finance/finance_screen.dart';
-import 'placeholder_screen.dart';
+import 'home_screen.dart';
+import 'insights/insights_screen.dart';
+import 'settings/server_dialog.dart';
 import 'tasks/tasks_screen.dart';
 
 /// Holds the five tabs and the bottom navigation bar.
@@ -31,6 +33,23 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  /// Counts how often each tab was opened. Home and Insights reload when their count changes,
+  /// so they show money and tasks you just added in another tab.
+  final List<int> _visits = [0, 0, 0, 0, 0];
+
+  void _select(int i) {
+    setState(() {
+      if (i != _index) _visits[i]++;
+      _index = i;
+    });
+  }
+
+  Future<void> _changeServer() async {
+    final api = widget.api;
+    final url = await askServerAddress(context, widget.strings, api.baseUrl);
+    if (url != null) await widget.auth.changeServer(url);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
@@ -45,8 +64,14 @@ class _HomeShellState extends State<HomeShell> {
             key: const Key('account-menu'),
             onSelected: (value) {
               if (value == 'sign-out') widget.auth.signOut();
+              if (value == 'server') _changeServer();
             },
             itemBuilder: (_) => [
+              PopupMenuItem(
+                key: const Key('server-menu'),
+                value: 'server',
+                child: Text(s.serverAddress),
+              ),
               PopupMenuItem(
                 key: const Key('sign-out'),
                 value: 'sign-out',
@@ -59,16 +84,17 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          HomeScreen(strings: s, api: widget.api, userName: widget.auth.user?.name ?? ''),
-          TasksScreen(strings: s, api: widget.api),
-          FinanceScreen(strings: s, api: widget.api),
-          PlaceholderScreen(message: s.insightsSoon, note: s.comingSoon),
-          PlaceholderScreen(message: s.assistantSoon, note: s.comingSoon),
+          HomeScreen(
+              strings: s, api: widget.api, userName: widget.auth.user?.name ?? '', refreshKey: _visits[0]),
+          TasksScreen(strings: s, api: widget.api, refreshKey: _visits[1]),
+          FinanceScreen(strings: s, api: widget.api, refreshKey: _visits[2]),
+          InsightsScreen(strings: s, api: widget.api, refreshKey: _visits[3]),
+          AssistantScreen(strings: s, api: widget.api),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _select,
         destinations: [
           NavigationDestination(
               icon: const Icon(Icons.home_outlined),

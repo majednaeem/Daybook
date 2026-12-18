@@ -11,10 +11,13 @@ import 'money_tiles.dart';
 
 /// The Finance tab: pick a month, see its totals, its transactions and its budgets.
 class FinanceScreen extends StatefulWidget {
-  const FinanceScreen({super.key, required this.strings, required this.api});
+  const FinanceScreen({super.key, required this.strings, required this.api, this.refreshKey = 0});
 
   final AppStrings strings;
   final ApiClient api;
+
+  /// Reloads when this changes (the tab was opened again).
+  final int refreshKey;
 
   @override
   State<FinanceScreen> createState() => _FinanceScreenState();
@@ -38,6 +41,12 @@ class _FinanceScreenState extends State<FinanceScreen> {
   }
 
   /// Loads everything this screen shows for the selected month.
+  @override
+  void didUpdateWidget(FinanceScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshKey != widget.refreshKey) _load();
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;

@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "Nbot AI API"
-    app_version: str = "0.2.0"
+    app_version: str = "1.0.0"
     app_env: str = "development"
     log_level: str = "INFO"
     cors_origins: str = ""
@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     jwt_secret: str = DEV_JWT_SECRET
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60 * 24 * 7  # 7 days
+
+    # AI assistant. Empty key = the assistant is switched off (the rest of the app still works).
+    anthropic_api_key: str = ""
+    assistant_model: str = "claude-opus-5-5"
 
     @property
     def cors_origin_regex(self) -> str | None:

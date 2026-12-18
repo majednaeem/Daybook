@@ -1,0 +1,46 @@
+# Builds the Android app (APK) on GitHub's computers and publishes it as a Release.
+# Download it from: Releases -> the newest "Nbot AI ..." -> nbot-ai.apk
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/**", ".github/workflows/apk.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write # needed to create the Release
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build apk --release --build-number=${{ github.run_number }}
+      - run: cp build/app/outputs/flutter-apk/app-release.apk nbot-ai.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nbot-ai-apk
+          path: mobile/nbot-ai.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Nbot AI (build ${{ github.run_number }})
+          body: |
+            Android app built from commit ${{ github.sha }}.
+            Download nbot-ai.apk below and open it on your phone to install.
+            After installing, set the server address on the sign-in screen.
+          files: mobile/nbot-ai.apk
+          make_latest: true

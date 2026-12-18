@@ -7,6 +7,7 @@ import 'core/theme.dart';
 import 'core/token_store.dart';
 import 'screens/auth/sign_in_screen.dart';
 import 'screens/home_shell.dart';
+import 'screens/settings/server_dialog.dart';
 
 /// Root widget: themes, language, and which screen to show for the sign-in state.
 class NbotApp extends StatefulWidget {
@@ -71,7 +72,7 @@ class _NbotAppState extends State<NbotApp> {
 
     final Widget home = switch (_auth.status) {
       AuthStatus.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
-      AuthStatus.unreachable => _UnreachableScreen(strings: strings, onRetry: _auth.restore),
+      AuthStatus.unreachable => _UnreachableScreen(strings: strings, auth: _auth),
       AuthStatus.signedOut => SignInScreen(
           auth: _auth, strings: strings, languageButton: languageButton),
       AuthStatus.signedIn => HomeShell(
@@ -93,11 +94,12 @@ class _NbotAppState extends State<NbotApp> {
   }
 }
 
+/// Shown when a saved sign-in exists but the server can't be reached.
 class _UnreachableScreen extends StatelessWidget {
-  const _UnreachableScreen({required this.strings, required this.onRetry});
+  const _UnreachableScreen({required this.strings, required this.auth});
 
   final AppStrings strings;
-  final VoidCallback onRetry;
+  final AuthController auth;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +113,19 @@ class _UnreachableScreen extends StatelessWidget {
               Text(strings.serverOffline,
                   style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
               const SizedBox(height: Gap.md),
-              FilledButton(onPressed: onRetry, child: Text(strings.retry)),
+              Text(auth.api.baseUrl, key: const Key('server-url'), textAlign: TextAlign.center),
+              const SizedBox(height: Gap.md),
+              FilledButton(onPressed: auth.restore, child: Text(strings.retry)),
+              const SizedBox(height: Gap.sm),
+              TextButton(
+                key: const Key('change-server'),
+                onPressed: () async {
+                  final url = await askServerAddress(context, strings, auth.api.baseUrl);
+                  if (url != null) await auth.changeServer(url);
+                },
+                child: Text(strings.changeServer),
+              ),
+              TextButton(onPressed: auth.signOut, child: Text(strings.signOut)),
             ],
           ),
         ),

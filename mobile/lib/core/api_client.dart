@@ -11,7 +11,7 @@ import 'models.dart';
 enum ServerStatus { checking, online, offline }
 
 /// Why a request failed, so screens can show a message in the user's language.
-enum ApiErrorKind { network, unauthorized, notFound, conflict, validation, server }
+enum ApiErrorKind { network, unauthorized, notFound, conflict, validation, unavailable, server }
 
 class ApiException implements Exception {
   const ApiException(this.kind, [this.detail]);
@@ -34,27 +34,30 @@ class AuthResult {
 class ApiClient {
   ApiClient({http.Client? httpClient, String? baseUrl})
       : _http = httpClient ?? http.Client(),
-        _baseUrl = baseUrl ?? AppConfig.apiBaseUrl;
+        baseUrl = baseUrl ?? AppConfig.apiBaseUrl;
 
   final http.Client _http;
-  final String _baseUrl;
+
+  /// Server address, like http://192.168.0.105:8000. The user can change it in the app.
+  String baseUrl;
 
   /// Set after sign-in; sent as a Bearer token on every request.
   String? token;
 
   static const _timeout = Duration(seconds: 10);
 
-  Uri _uri(String path) => Uri.parse('$_baseUrl/api/v1$path');
+  Uri _uri(String path) => Uri.parse('$baseUrl/api/v1$path');
 
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
         if (token != null) 'Authorization': 'Bearer $token',
       };
 
-  Future<dynamic> _send(Future<http.Response> Function() request) async {
+  Future<dynamic> _send(Future<http.Response> Function() request,
+      {Duration timeout = _timeout}) async {
     final http.Response response;
     try {
-      response = await request().timeout(_timeout);
+      response = await request().timeout(timeout);
     } on TimeoutException {
       throw const ApiException(ApiErrorKind.network);
     } on http.ClientException {
@@ -74,6 +77,7 @@ class ApiClient {
         401 => ApiErrorKind.unauthorized,
         404 => ApiErrorKind.notFound,
         409 => ApiErrorKind.conflict,
+        503 => ApiErrorKind.unavailable,
         422 => ApiErrorKind.validation,
         _ => ApiErrorKind.server,
       },
@@ -269,6 +273,41 @@ class ApiClient {
 
   Future<void> deleteBudget(String id) async {
     await _send(() => _http.delete(_uri('/budgets/$id'), headers: _headers));
+  }
+
+  // ---------- Insights ----------
+
+  /// Income and expense for the last [months] months, oldest first.
+  Future<List<MonthTotals>> trend({int months = 6}) async {
+    final body = await _send(
+        () => _http.get(_uri('/transactions/trend?months=$months'), headers: _headers));
+    return (body as List).map((j) => MonthTotals.fromJson(j as Map<String, dynamic>)).toList();
+  }
+
+  // ---------- AI assistant ----------
+
+  Future<ChatReply> chat(String message) async {
+    final body = await _send(
+      () => _http.post(_uri('/assistant/chat'),
+          headers: _headers, body: jsonEncode({'message': message})),
+      timeout: const Duration(seconds: 120), // the AI can take a while to think
+    );
+    final map = body as Map<String, dynamic>;
+    return ChatReply(map['reply'] as String, [
+      for (final p in map['proposals'] as List) Proposal(Map<String, dynamic>.from(p as Map)),
+    ]);
+  }
+
+  Future<List<ChatItem>> chatHistory() async {
+    final body = await _send(() => _http.get(_uri('/assistant/history'), headers: _headers));
+    return [
+      for (final m in body as List)
+        ChatItem(fromUser: m['role'] == 'user', text: m['content'] as String),
+    ];
+  }
+
+  Future<void> clearChat() async {
+    await _send(() => _http.delete(_uri('/assistant/history'), headers: _headers));
   }
 
   AuthResult _authResult(dynamic body) {

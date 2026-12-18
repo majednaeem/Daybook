@@ -1,4 +1,5 @@
 import 'api_client.dart';
+import 'formatting.dart';
 import 'models.dart';
 
 /// The two languages the app supports.
@@ -62,6 +63,8 @@ class AppStrings {
             'এই ইমেইলে আগেই একটি অ্যাকাউন্ট আছে'),
         ApiErrorKind.validation =>
           _t('Please check the details you entered', 'আপনার দেওয়া তথ্য আবার দেখুন'),
+        ApiErrorKind.unavailable => e.detail ??
+            _t('This feature is not set up on the server yet.', 'সার্ভারে এই সুবিধাটি এখনো চালু করা হয়নি।'),
         ApiErrorKind.server =>
           _t('Something went wrong. Please try again.', 'কিছু ভুল হয়েছে। আবার চেষ্টা করুন।'),
       };
@@ -135,11 +138,43 @@ class AppStrings {
   String over(String amount) => _t('$amount over', '$amount বেশি');
   String get deleteBudgetQuestion => _t('Delete this budget?', 'বাজেটটি মুছে ফেলবেন?');
 
-  // Placeholders for later steps
-  String get comingSoon =>
-      _t('This screen is built in a later step.', 'এই স্ক্রিনটি পরের ধাপে তৈরি হবে।');
-  String get insightsSoon => _t('Spending charts will appear here (step 5).',
-      'খরচের চার্ট এখানে দেখা যাবে (ধাপ ৫)।');
-  String get assistantSoon => _t('Chat with Nbot in English or Bengali (step 6).',
-      'ইংরেজি বা বাংলায় Nbot-এর সাথে কথা বলুন (ধাপ ৬)।');
+  // Home
+  String get thisMonth => _t('This month', 'এই মাস');
+  String get todayTasks => _t("Today's tasks", 'আজকের কাজ');
+  String get nothingDueToday =>
+      _t('Nothing due today.', 'আজ কোনো কাজের শেষ তারিখ নেই।');
+  String moreTasks(int n) => _t('+$n more', '+আরও ${toBengaliDigits('$n')}টি');
+
+  // Insights
+  String get spendingByCategory => _t('Spending by category', 'ক্যাটাগরি অনুযায়ী খরচ');
+  String get lastSixMonths => _t('Last 6 months', 'গত ৬ মাস');
+  String get noSpendingYet =>
+      _t('No expenses this month yet.', 'এই মাসে এখনো কোনো খরচ নেই।');
+  String percentOfSpending(String p) =>
+      _t('$p% of spending', 'খরচের ${toBengaliDigits(p)}%');
+  String get tapAMonth => _t('Tap a month to see its numbers.', 'সংখ্যা দেখতে কোনো মাসে চাপুন।');
+
+  // AI assistant
+  String get askNbot => _t('Ask Nbot…', 'Nbot-কে জিজ্ঞেস করুন…');
+  String get send => _t('Send', 'পাঠান');
+  String get thinking => _t('Nbot is thinking…', 'Nbot ভাবছে…');
+  String get chatWelcome => _t(
+      'Hi! Ask me about your money or tasks. For example:\n"How much did I spend on food this month?"\n"Add 120 taka for rickshaw today"\n"What tasks are due this week?"',
+      'হ্যালো! আপনার টাকা বা কাজ নিয়ে জিজ্ঞেস করুন। যেমন:\n"এই মাসে খাবারে কত খরচ হলো?"\n"আজ রিকশায় ১২০ টাকা খরচ যোগ করো"\n"এই সপ্তাহে কোন কাজগুলো বাকি?"');
+  String get clearChat => _t('Clear chat', 'চ্যাট মুছুন');
+  String get clearChatQuestion => _t('Delete the whole chat?', 'পুরো চ্যাট মুছে ফেলবেন?');
+  String get suggestion => _t('Suggestion: not saved yet', 'প্রস্তাব: এখনো সেভ হয়নি');
+  String get saved => _t('Saved', 'সেভ হয়েছে');
+  String get dismissed => _t('Not saved', 'সেভ করা হয়নি');
+  String get dismiss => _t('No', 'না');
+  String get newTask => _t('New task', 'নতুন কাজ');
+
+  // Server address
+  String get serverAddress => _t('Server address', 'সার্ভারের ঠিকানা');
+  String get serverAddressHelp => _t(
+      'The address of the computer running the Nbot server, like http://192.168.0.105:8000',
+      'যে কম্পিউটারে Nbot সার্ভার চলছে তার ঠিকানা, যেমন http://192.168.0.105:8000');
+  String get serverAddressInvalid =>
+      _t('Start with http:// or https://', 'http:// বা https:// দিয়ে শুরু করুন');
+  String get changeServer => _t('Change server address', 'সার্ভারের ঠিকানা বদলান');
 }

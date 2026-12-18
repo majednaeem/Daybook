@@ -4,6 +4,7 @@ import '../../core/api_client.dart';
 import '../../core/auth_controller.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
+import '../settings/server_dialog.dart';
 import 'auth_form.dart';
 import 'sign_up_screen.dart';
 
@@ -52,6 +53,14 @@ class _SignInScreenState extends State<SignInScreen> {
     }
   }
 
+  Future<void> _changeServer() async {
+    final url = await askServerAddress(context, widget.strings, widget.auth.api.baseUrl);
+    if (url != null) {
+      setState(() => _error = null);
+      await widget.auth.changeServer(url);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.strings;
@@ -96,6 +105,14 @@ class _SignInScreenState extends State<SignInScreen> {
                           builder: (_) => SignUpScreen(auth: widget.auth, strings: s),
                         )),
                 child: Text(s.noAccount),
+              ),
+              const SizedBox(height: Gap.md),
+              TextButton.icon(
+                key: const Key('change-server'),
+                icon: const Icon(Icons.dns_outlined, size: 18),
+                label: Text('${s.serverAddress}: ${widget.auth.api.baseUrl}',
+                    overflow: TextOverflow.ellipsis),
+                onPressed: _busy ? null : _changeServer,
               ),
             ],
           ),

@@ -164,6 +164,12 @@ class MonthSummary(BaseModel):
     expense_by_category: list[CategoryTotal]
 
 
+class MonthTotals(BaseModel):
+    month: str  # "2026-12"
+    income: Decimal
+    expense: Decimal
+
+
 class BudgetSet(BaseModel):
     category_id: uuid.UUID
     month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")  # "2026-12"

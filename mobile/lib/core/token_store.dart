@@ -1,10 +1,13 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Where the sign-in token is kept between app launches.
+/// What the app remembers between launches: the sign-in token and the server address.
 abstract class TokenStore {
   Future<String?> read();
   Future<void> write(String token);
   Future<void> clear();
+
+  Future<String?> readServerUrl();
+  Future<void> writeServerUrl(String url);
 }
 
 /// Stores the token encrypted with the Android Keystore.
@@ -23,6 +26,14 @@ class SecureTokenStore implements TokenStore {
 
   @override
   Future<void> clear() => _storage.delete(key: _key);
+
+  static const _serverKey = 'server_url';
+
+  @override
+  Future<String?> readServerUrl() => _storage.read(key: _serverKey);
+
+  @override
+  Future<void> writeServerUrl(String url) => _storage.write(key: _serverKey, value: url);
 }
 
 /// Keeps the token in memory only. Used in tests.
@@ -39,4 +50,12 @@ class MemoryTokenStore implements TokenStore {
 
   @override
   Future<void> clear() async => _token = null;
+
+  String? serverUrl;
+
+  @override
+  Future<String?> readServerUrl() async => serverUrl;
+
+  @override
+  Future<void> writeServerUrl(String url) async => serverUrl = url;
 }
