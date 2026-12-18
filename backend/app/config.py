@@ -37,6 +37,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     assistant_model: str = "claude-opus-5-5"
 
+    @field_validator("gemini_api_key", "anthropic_api_key", "owner_key", "gemini_model")
+    @classmethod
+    def strip_pasted_value(cls, value: str) -> str:
+        """A value pasted into the Render dashboard can carry a space or newline; strip it."""
+        return value.strip()
+
     @field_validator("database_url")
     @classmethod
     def use_psycopg_driver(cls, url: str) -> str:
