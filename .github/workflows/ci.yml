@@ -8,6 +8,19 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: nbot
+          POSTGRES_PASSWORD: nbot
+          POSTGRES_DB: nbot
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://nbot:nbot@localhost:5432/nbot
+      TEST_DATABASE_URL: postgresql+psycopg://nbot:nbot@localhost:5432/nbot_test
     defaults:
       run:
         working-directory: backend
@@ -17,6 +30,14 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
+      - name: Migrations apply, roll back and match the models
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          alembic check
+      - name: Create test database
+        run: PGPASSWORD=nbot psql -h localhost -U nbot -d nbot -c "CREATE DATABASE nbot_test"
       - run: pytest -q
 
   mobile:

@@ -8,9 +8,10 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.logging_config import setup_logging
-from app.routers import health
+from app.routers import auth, categories, health
 
 settings = get_settings()
+settings.check_production_safety()
 setup_logging(settings.log_level)
 logger = logging.getLogger("nbot")
 
@@ -33,3 +34,5 @@ async def unhandled_error(request: Request, exc: Exception) -> JSONResponse:
 
 
 app.include_router(health.router, prefix="/api/v1")
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(categories.router, prefix="/api/v1")
