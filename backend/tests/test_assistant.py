@@ -53,21 +53,25 @@ def chat(client, token, message):
     return client.post("/api/v1/assistant/chat", headers=auth(token), json={"message": message})
 
 
-@pytest.mark.parametrize(("provider", "key_name"), [("gemini", "GEMINI_API_KEY"), ("anthropic", "ANTHROPIC_API_KEY")])
+@pytest.mark.parametrize(
+    ("provider", "key_name"),
+    [("gemini", "GEMINI_API_KEY"), ("auto", "GEMINI_API_KEY"), ("groq", "GROQ_API_KEY"), ("anthropic", "ANTHROPIC_API_KEY")],
+)
 def test_without_api_key_the_assistant_says_how_to_set_it_up(client, register, monkeypatch, provider, key_name):
     monkeypatch.setattr(get_settings(), "ai_provider", provider)
     monkeypatch.setattr(get_settings(), "gemini_api_key", "")
     monkeypatch.setattr(get_settings(), "anthropic_api_key", "")
+    monkeypatch.setattr(get_settings(), "groq_api_key", "")
     token, _ = register()
     r = chat(client, token, "hi")
     assert r.status_code == 503
     assert key_name in r.json()["detail"]
 
 
-def test_gemini_is_the_default_provider():
+def test_auto_is_the_default_provider():
     from app.config import Settings
 
-    assert Settings().ai_provider == "gemini"
+    assert Settings().ai_provider == "auto"
 
 
 def test_answers_with_numbers_from_the_tool(client, user, fake):  # noqa: F811

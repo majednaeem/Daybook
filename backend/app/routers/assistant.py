@@ -1,4 +1,4 @@
-"""Chat with the AI assistant. Needs GEMINI_API_KEY (free) or ANTHROPIC_API_KEY in the server settings."""
+"""Chat with the AI assistant. Needs GROQ_API_KEY or GEMINI_API_KEY (both free) or ANTHROPIC_API_KEY."""
 
 import logging
 import time
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.assistant import HISTORY_MESSAGES, AssistantError, AssistantResult
 from app.assistant_claude import run_chat_claude
 from app.assistant_gemini import run_chat_gemini
+from app.assistant_groq import run_chat_groq
 from app.config import get_settings
 from app.database import get_db
 from app.deps import get_current_user
@@ -65,9 +66,44 @@ def get_engine() -> Engine:
         client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=120.0)
         return partial(run_chat_claude, client.beta.messages, settings.assistant_model)
 
-    if not settings.gemini_api_key:
+    gemini = (
+        partial(run_chat_gemini, _gemini_client(settings.gemini_api_key).models, settings.gemini_model)
+        if settings.gemini_api_key
+        else None
+    )
+    use_groq = settings.ai_provider == "groq" or (settings.ai_provider == "auto" and settings.groq_api_key)
+    if use_groq:
+        if not settings.groq_api_key:
+            return _not_set_up("GROQ_API_KEY")
+        groq_engine = partial(run_chat_groq, _groq_client(settings.groq_api_key).chat.completions, settings.groq_model)
+        return _with_fallback(groq_engine, gemini) if gemini else groq_engine
+
+    if gemini is None:
         return _not_set_up("GEMINI_API_KEY")
-    return partial(run_chat_gemini, _gemini_client(settings.gemini_api_key).models, settings.gemini_model)
+    return gemini
+
+
+def _with_fallback(first: Engine, backup: Engine) -> Engine:
+    """Tries the first AI; if it is busy, out of quota or down, asks the backup instead."""
+
+    def engine(user: User, db: Session, history: list[dict], message: str) -> AssistantResult:
+        try:
+            return first(user, db, history, message)
+        except AssistantError as e:
+            if e.status not in (429, 502, 503):
+                raise
+            logger.warning("Main AI failed (%s: %s); trying the backup AI", e.status, e.detail)
+            return backup(user, db, history, message)
+
+    return engine
+
+
+@lru_cache(maxsize=1)
+def _groq_client(api_key: str):
+    """One Groq client for the whole server (keeps its connection open between chats)."""
+    import groq
+
+    return groq.Groq(api_key=api_key, max_retries=1)
 
 
 @lru_cache(maxsize=1)
