@@ -1,11 +1,16 @@
-"""Chat with the AI assistant. Needs ANTHROPIC_API_KEY in backend/.env."""
+"""Chat with the AI assistant. Needs GEMINI_API_KEY (free) or ANTHROPIC_API_KEY in the server settings."""
+
+from functools import partial
+from typing import Protocol
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.assistant import HISTORY_MESSAGES, LLM, run_chat
+from app.assistant import HISTORY_MESSAGES, AssistantError, AssistantResult
+from app.assistant_claude import run_chat_claude
+from app.assistant_gemini import run_chat_gemini
 from app.config import get_settings
 from app.database import get_db
 from app.deps import get_current_user
@@ -28,17 +33,33 @@ class HistoryItem(BaseModel):
     content: str
 
 
-def get_llm() -> LLM:
-    """The real Claude client. Tests replace this with a fake."""
+class Engine(Protocol):
+    def __call__(self, user: User, db: Session, history: list[dict], message: str) -> AssistantResult: ...
+
+
+def get_engine() -> Engine:
+    """Picks the AI provider from AI_PROVIDER. Tests replace this with a fake."""
     settings = get_settings()
-    if not settings.anthropic_api_key:
+    if settings.ai_provider == "anthropic":
+        if not settings.anthropic_api_key:
+            raise HTTPException(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "AI assistant is not set up. Add ANTHROPIC_API_KEY to the server settings and restart it.",
+            )
+        import anthropic  # imported here so the rest of the app works without it
+
+        client = anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=120.0)
+        return partial(run_chat_claude, client.beta.messages, settings.assistant_model)
+
+    if not settings.gemini_api_key:
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
-            "AI assistant is not set up. Add ANTHROPIC_API_KEY to backend/.env and restart the server.",
+            "AI assistant is not set up. Add GEMINI_API_KEY to the server settings and restart it.",
         )
-    import anthropic  # imported here so the rest of the app works without it
+    from google import genai
 
-    return anthropic.Anthropic(api_key=settings.anthropic_api_key, timeout=120.0).beta.messages
+    client = genai.Client(api_key=settings.gemini_api_key)
+    return partial(run_chat_gemini, client.models, settings.gemini_model)
 
 
 def _recent(user: User, db: Session, limit: int) -> list[ChatMessage]:
@@ -68,25 +89,17 @@ def chat(
     body: ChatIn,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-    llm: LLM = Depends(get_llm),
+    engine: Engine = Depends(get_engine),
 ):
     earlier = [{"role": m.role, "content": m.content} for m in _recent(user, db, HISTORY_MESSAGES)]
     # The API wants the conversation to start with the person's message.
     while earlier and earlier[0]["role"] != "user":
         earlier.pop(0)
 
-    import anthropic
-
     try:
-        result = run_chat(llm, get_settings().assistant_model, user, db, earlier, body.message.strip())
-    except anthropic.AuthenticationError as e:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The ANTHROPIC_API_KEY is not valid.") from e
-    except anthropic.APIConnectionError as e:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Could not reach the AI service.") from e
-    except anthropic.RateLimitError as e:
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "The AI is busy. Try again in a minute.") from e
-    except anthropic.APIStatusError as e:
-        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "The AI service returned an error.") from e
+        result = engine(user, db, earlier, body.message.strip())
+    except AssistantError as e:
+        raise HTTPException(e.status, e.detail) from e
 
     reply = result.reply or "…"
     db.add(ChatMessage(user_id=user.id, role="user", content=body.message.strip()))

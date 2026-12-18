@@ -1,12 +1,14 @@
 """The assistant is tested with a fake Claude: no network, no API key, same code path."""
 
+from functools import partial
 from types import SimpleNamespace
 
 import pytest
 
 from app.config import get_settings
 from app.main import app
-from app.routers.assistant import get_llm
+from app.assistant_claude import run_chat_claude
+from app.routers.assistant import get_engine
 from tests.test_finance import add, auth, user  # noqa: F401
 
 
@@ -41,7 +43,7 @@ def fake(client):
 
     def use(*replies):
         holder["llm"] = FakeClaude(*replies)
-        app.dependency_overrides[get_llm] = lambda: holder["llm"]
+        app.dependency_overrides[get_engine] = lambda: partial(run_chat_claude, holder["llm"], "claude-opus-5-5")
         return holder["llm"]
 
     return use
@@ -51,12 +53,21 @@ def chat(client, token, message):
     return client.post("/api/v1/assistant/chat", headers=auth(token), json={"message": message})
 
 
-def test_without_api_key_the_assistant_says_how_to_set_it_up(client, register, monkeypatch):
+@pytest.mark.parametrize(("provider", "key_name"), [("gemini", "GEMINI_API_KEY"), ("anthropic", "ANTHROPIC_API_KEY")])
+def test_without_api_key_the_assistant_says_how_to_set_it_up(client, register, monkeypatch, provider, key_name):
+    monkeypatch.setattr(get_settings(), "ai_provider", provider)
+    monkeypatch.setattr(get_settings(), "gemini_api_key", "")
     monkeypatch.setattr(get_settings(), "anthropic_api_key", "")
     token, _ = register()
     r = chat(client, token, "hi")
     assert r.status_code == 503
-    assert "ANTHROPIC_API_KEY" in r.json()["detail"]
+    assert key_name in r.json()["detail"]
+
+
+def test_gemini_is_the_default_provider():
+    from app.config import Settings
+
+    assert Settings().ai_provider == "gemini"
 
 
 def test_answers_with_numbers_from_the_tool(client, user, fake):  # noqa: F811

@@ -1,0 +1,110 @@
+"""The Gemini loop, tested with a fake Gemini: no network, no API key."""
+
+from functools import partial
+from types import SimpleNamespace
+
+import pytest
+from google.genai import errors
+
+from app.assistant_gemini import run_chat_gemini
+from app.main import app
+from app.routers.assistant import get_engine
+from tests.test_finance import add, auth, user  # noqa: F401
+
+
+def call(name, args, id="c1"):
+    return SimpleNamespace(name=name, args=args, id=id)
+
+
+def answer(text=None, calls=None, finish="STOP", blocked=False):
+    content = SimpleNamespace(role="model", parts=["(model turn)"])
+    candidate = SimpleNamespace(finish_reason=SimpleNamespace(name=finish), content=content)
+    return SimpleNamespace(candidates=[] if blocked else [candidate], function_calls=calls, text=text)
+
+
+class FakeGemini:
+    def __init__(self, *replies):
+        self.replies = list(replies)
+        self.requests = []
+
+    def generate_content(self, *, model, contents, config):
+        self.requests.append({"model": model, "contents": list(contents), "config": config})
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+
+@pytest.fixture()
+def gemini(client):
+    def use(*replies):
+        fake = FakeGemini(*replies)
+        app.dependency_overrides[get_engine] = lambda: partial(run_chat_gemini, fake, "gemini-test")
+        return fake
+
+    return use
+
+
+def chat(client, token, message):
+    return client.post("/api/v1/assistant/chat", headers=auth(token), json={"message": message})
+
+
+def test_answers_with_real_numbers(client, user, gemini):  # noqa: F811
+    token, cats = user
+    add(client, token, type="expense", amount="450", category_id=cats["Food"])
+    fake = gemini(answer(calls=[call("get_month_summary", {"month": None})]), answer(text="You spent ৳450."))
+    r = chat(client, token, "How much did I spend?")
+    assert r.json() == {"reply": "You spent ৳450.", "proposals": []}
+
+    first = fake.requests[0]
+    assert first["model"] == "gemini-test"
+    assert first["config"].automatic_function_calling.disable is True
+    names = [f.name for f in first["config"].tools[0].function_declarations]
+    assert "propose_transaction" in names and "get_month_summary" in names
+    # Second request: user turn, Gemini's own turn sent back unchanged, then the tool result.
+    second = fake.requests[1]["contents"]
+    assert second[1].parts == ["(model turn)"]
+    result = second[2].parts[0].function_response
+    assert second[2].role == "tool" and result.name == "get_month_summary" and result.id == "c1"
+    assert '"expense": "450.00"' in result.response["result"]
+
+
+def test_proposal_is_not_saved_and_bad_input_is_an_error(client, user, gemini):  # noqa: F811
+    token, cats = user
+    fake = gemini(
+        answer(calls=[call("propose_transaction", {"type": "expense", "amount": "-1", "category_id": cats["Food"],
+                                                   "date": None, "note": None})]),
+        answer(calls=[call("propose_task", {"title": "Pay rent", "priority": "high", "due_date": None}, id="c2")]),
+        answer(text="Tap Save on the card."),
+    )
+    r = chat(client, token, "remind me to pay rent")
+    assert [p["kind"] for p in r.json()["proposals"]] == ["task"]
+    assert "error" in fake.requests[1]["contents"][-1].parts[0].function_response.response
+    assert client.get("/api/v1/tasks", headers=auth(token)).json() == []
+
+
+def test_history_is_sent_with_gemini_roles(client, register, gemini):
+    token, _ = register()
+    gemini(answer(text="Hello!"))
+    chat(client, token, "hi")
+    fake = gemini(answer(text="Again."))
+    chat(client, token, "again")
+    roles = [c.role for c in fake.requests[0]["contents"]]
+    assert roles == ["user", "model", "user"]
+
+
+@pytest.mark.parametrize("kwargs", [{"blocked": True}, {"finish": "SAFETY"}])
+def test_blocked_answers_get_a_polite_reply(client, register, gemini, kwargs):
+    token, _ = register(language="bn")
+    gemini(answer(**kwargs))
+    assert "দুঃখিত" in chat(client, token, "x").json()["reply"]
+
+
+def test_free_limit_reached_is_a_429_with_a_clear_message(client, register, gemini):
+    token, _ = register()
+    gemini(errors.ClientError(429, {"error": {"message": "Resource exhausted", "status": "RESOURCE_EXHAUSTED"}}))
+    r = chat(client, token, "hi")
+    assert r.status_code == 429
+    assert "limit" in r.json()["detail"]
+    # Nothing is stored when the AI fails.
+    assert client.get("/api/v1/assistant/history", headers=auth(token)).json() == []

@@ -1,4 +1,7 @@
-"""The AI assistant: Claude answers questions about the user's own tasks and money.
+"""The AI assistant: answers questions about the user's own tasks and money.
+
+This file holds what every AI provider shares (tools, rules, the code that runs a tool).
+The conversation loops live in assistant_claude.py (Anthropic) and assistant_gemini.py (Google).
 
 How it stays safe:
 - Claude can only READ the user's data, through the tools below. Every tool reads with the
@@ -12,7 +15,7 @@ import json
 import logging
 from datetime import date
 from decimal import Decimal
-from typing import Any, Literal, Protocol
+from typing import Any, Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ValidationError
@@ -29,12 +32,6 @@ logger = logging.getLogger("nbot.assistant")
 
 MAX_TOOL_ROUNDS = 8  # stop a runaway loop
 HISTORY_MESSAGES = 20  # earlier messages sent along, so Claude remembers the chat
-
-
-class LLM(Protocol):
-    """Anything with the same create() as the Anthropic client's beta.messages. Tests pass a fake."""
-
-    def create(self, **kwargs: Any) -> Any: ...
 
 
 # ---------- Tools (what Claude may call) ----------
@@ -286,7 +283,7 @@ class ToolBox:
         return "Shown to the user as a card. It is NOT saved until they tap Save."
 
 
-# ---------- The conversation loop ----------
+# ---------- Shared by both providers ----------
 
 
 class AssistantResult(BaseModel):
@@ -294,72 +291,36 @@ class AssistantResult(BaseModel):
     proposals: list[dict]
 
 
-def _text_of(response: Any) -> str:
-    return "\n".join(b.text for b in response.content if getattr(b, "type", None) == "text").strip()
+class AssistantError(Exception):
+    """The AI service failed (bad key, rate limit, outage). The router turns it into an HTTP error."""
+
+    def __init__(self, status: int, detail: str):
+        super().__init__(detail)
+        self.status = status
+        self.detail = detail
 
 
-def run_chat(
-    llm: LLM, model: str, user: User, db: Session, history: list[dict], message: str
-) -> AssistantResult:
-    """Sends the chat to Claude and runs the tools it asks for until it gives a final answer."""
+def context_line(user: User) -> str:
     language = "Bengali (বাংলা)" if user.language == "bn" else "English"
-    system = [
-        {"type": "text", "text": SYSTEM_PROMPT},
-        {"type": "text", "text": f"Today is {date.today().isoformat()}. The person's name is {user.name}. "
-         f"Language setting: {language}."},
-    ]
-    messages: list[dict] = [*history, {"role": "user", "content": message}]
-    tools = TOOLS_STRICT
-    box = ToolBox(user, db)
-    sorry_bn = user.language == "bn"
-
-    for _ in range(MAX_TOOL_ROUNDS):
-        response = llm.create(
-            model=model,
-            max_tokens=8000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",  # if this model declines, the API retries on a suitable other model
-            thinking={"type": "adaptive"},
-            output_config={"effort": "medium"},
-            system=system,
-            tools=tools,
-            messages=messages,
-        )
-
-        if response.stop_reason == "refusal":
-            return AssistantResult(
-                reply="দুঃখিত, এই প্রশ্নে আমি সাহায্য করতে পারছি না।" if sorry_bn
-                else "Sorry, I can't help with that request.",
-                proposals=[],
-            )
-        if response.stop_reason == "max_tokens":
-            # A cut-off answer may hold a half-written tool call: never run it.
-            text = _text_of(response)
-            return AssistantResult(reply=text or ("উত্তরটা অনেক লম্বা হয়ে গেছে। আবার ছোট করে জিজ্ঞেস করুন।"
-                                                  if sorry_bn else "The answer got too long. Please ask again more briefly."),
-                                   proposals=[])
-
-        tool_calls = [b for b in response.content if getattr(b, "type", None) == "tool_use"]
-        if response.stop_reason != "tool_use" or not tool_calls:
-            return AssistantResult(reply=_text_of(response), proposals=box.proposals)
-
-        messages.append({"role": "assistant", "content": response.content})
-        results = []
-        for call in tool_calls:
-            try:
-                content, is_error = box.run(call.name, call.input), False
-            except ToolError as e:
-                content, is_error = f"Error: {e}", True
-            logger.info("tool %s error=%s", call.name, is_error)
-            results.append({"type": "tool_result", "tool_use_id": call.id, "content": content, "is_error": is_error})
-        messages.append({"role": "user", "content": results})
-
-    return AssistantResult(
-        reply="আমি উত্তরটা শেষ করতে পারিনি। আবার চেষ্টা করুন।" if sorry_bn
-        else "I couldn't finish that answer. Please try again.",
-        proposals=box.proposals,
-    )
+    return f"Today is {date.today().isoformat()}. The person's name is {user.name}. Language setting: {language}."
 
 
-# strict: Claude's tool inputs always match the schema exactly.
-TOOLS_STRICT = [{**t, "strict": True} for t in TOOLS]
+def canned(user: User, kind: str) -> str:
+    """Fixed messages for when the AI gives no usable answer."""
+    bn = user.language == "bn"
+    return {
+        "refusal": "দুঃখিত, এই প্রশ্নে আমি সাহায্য করতে পারছি না।" if bn else "Sorry, I can't help with that request.",
+        "too_long": "উত্তরটা অনেক লম্বা হয়ে গেছে। আবার ছোট করে জিজ্ঞেস করুন।" if bn
+        else "The answer got too long. Please ask again more briefly.",
+        "gave_up": "আমি উত্তরটা শেষ করতে পারিনি। আবার চেষ্টা করুন।" if bn else "I couldn't finish that answer. Please try again.",
+    }[kind]
+
+
+def run_tool(box: ToolBox, name: str, raw_input: Any) -> tuple[str, bool]:
+    """Runs one tool. Returns (result text, is_error). Bad input goes back to the AI as an error."""
+    try:
+        content, is_error = box.run(name, raw_input), False
+    except ToolError as e:
+        content, is_error = f"Error: {e}", True
+    logger.info("tool %s error=%s", name, is_error)
+    return content, is_error

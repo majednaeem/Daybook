@@ -26,6 +26,10 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24 * 7  # 7 days
 
     # AI assistant. Empty key = the assistant is switched off (the rest of the app still works).
+    # gemini: Google's Gemini, has a free tier. anthropic: Claude, paid.
+    ai_provider: str = "gemini"
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.6-flash"
     anthropic_api_key: str = ""
     assistant_model: str = "claude-opus-5-5"
 

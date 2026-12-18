@@ -18,7 +18,7 @@ All 7 MVP steps done. **Install on a phone:** download `nbot-ai.apk` from [Relea
 - Step 3: Tasks: add, list (To do / Done), edit, tick off and delete tasks with priority and due date. Lesson: [docs/lessons/step3-tasks-bn.md](docs/lessons/step3-tasks-bn.md)
 - Step 4: Finance: expenses and income by category, month switcher, monthly totals computed by the database, monthly budgets per category with progress. Lesson: [docs/lessons/step4-finance-bn.md](docs/lessons/step4-finance-bn.md)
 - Step 5: Home shows today's tasks and this month's money; Insights shows spending by category and income vs expense for the last 6 months (`GET /transactions/trend`)
-- Step 6: AI Assistant (Claude, `claude-opus-5-5`): answers from your real data through read-only tools, and suggests new expenses or tasks as cards you confirm before anything is saved. Needs `ANTHROPIC_API_KEY` in `backend/.env`
+- Step 6: AI Assistant (Google Gemini by default, free tier; or Claude with `AI_PROVIDER=anthropic`): answers from your real data through read-only tools, and suggests new expenses or tasks as cards you confirm before anything is saved. Needs `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`)
 - Step 7: the server address can be changed inside the app; GitHub Actions builds a release APK on every push to `mobile/` ([.github/workflows/apk.yml](.github/workflows/apk.yml))
 
 Lesson for steps 5 to 7: [docs/lessons/step5-7-bn.md](docs/lessons/step5-7-bn.md)
@@ -104,8 +104,8 @@ The app uses plain `http://` on your home network (`usesCleartextTraffic` in `An
 
 ### Online server (Render + Neon)
 
-`render.yaml` deploys the backend to Render's free plan (Singapore) with a Neon Postgres database: migrations run on every start, secrets (`DATABASE_URL`, `JWT_SECRET`, `ANTHROPIC_API_KEY`) live only in Render's environment, and `/api/v1/health` is the health check. Step-by-step Bengali guide: [docs/deploy-render-neon-bn.md](docs/deploy-render-neon-bn.md). The free server sleeps after 15 idle minutes and takes about a minute to wake, so the app waits up to 75 seconds per request.
+`render.yaml` deploys the backend to Render's free plan (Singapore) with a Neon Postgres database: migrations run on every start, secrets (`DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY`) live only in Render's environment, and `/api/v1/health` is the health check. Step-by-step Bengali guide: [docs/deploy-render-neon-bn.md](docs/deploy-render-neon-bn.md). The free server sleeps after 15 idle minutes and takes about a minute to wake, so the app waits up to 75 seconds per request.
 
 ### AI assistant
 
-Put `ANTHROPIC_API_KEY=...` in `backend/.env` (create a key at https://platform.claude.com) and restart the server. Without a key everything else works and the assistant tab explains what is missing. Server-side refusal fallbacks are enabled (`fallbacks: "default"`).
+Default: Google Gemini (`AI_PROVIDER=gemini`, `GEMINI_MODEL=gemini-3.6-flash`) with a free key from https://aistudio.google.com. Free-tier limits apply, and Google may use free-tier prompts to improve its products. Guide: [docs/free-ai-gemini-bn.md](docs/free-ai-gemini-bn.md). For Claude (paid): `AI_PROVIDER=anthropic` plus `ANTHROPIC_API_KEY`; server-side refusal fallbacks are enabled there. Without a key everything else works and the assistant tab explains what is missing.

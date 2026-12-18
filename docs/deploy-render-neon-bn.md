@@ -47,7 +47,7 @@
    - **Blueprint Name:** `nbot-ai` লেখো।
 6. দুটো ঘর ভরতে বলবে:
    - **DATABASE_URL:** ধাপ ১-এ কপি করা Neon-এর connection string পেস্ট করো।
-   - **ANTHROPIC_API_KEY:** তোমার Claude API key (`sk-ant-...`)। এখনো না থাকলে **খালি রাখো**: AI বাদে বাকি সব চলবে, পরে যোগ করা যাবে (নিচে ধাপ ৫)।
+   - **GEMINI_API_KEY:** ফ্রি Gemini key (`AIza...`)। কীভাবে পাবে: [ফ্রিতে AI গাইড](free-ai-gemini-bn.md)। এখনো না থাকলে **খালি রাখো**: AI বাদে বাকি সব চলবে, পরে যোগ করা যাবে (নিচে ধাপ ৫)।
    - `JWT_SECRET` Render নিজেই একটা লম্বা গোপন লেখা বানিয়ে দেবে, তোমার কিছু করতে হবে না।
 7. **Apply** (বা **Deploy Blueprint**) চাপো।
 
@@ -93,7 +93,7 @@ Chrome খুললে **F12** চাপো → উপরে ফোন আকৃ
 
 ## ধাপ ৫: পরে কিছু বদলাতে চাইলে
 
-- **API key যোগ/বদল:** Render → nbot-ai-api → **Environment** → `ANTHROPIC_API_KEY`-এর পাশে Edit → নতুন key → **Save Changes**। Render নিজেই সার্ভার রিস্টার্ট করবে।
+- **API key যোগ/বদল:** Render → nbot-ai-api → **Environment** → `GEMINI_API_KEY`-এর পাশে Edit → নতুন key → **Save Changes**। Render নিজেই সার্ভার রিস্টার্ট করবে।
 - **কোড বদলালে:** `main`-এ push করলেই Render নিজে নতুন সংস্করণ চালু করে (auto-deploy)। নতুন ডাটাবেস টেবিল থাকলে সেটাও নিজে বানায় (start command-এ `alembic upgrade head` আছে)।
 - **সমস্যা হলে:** প্রথমে Render-এর **Logs** দেখো। লাল লেখায় সাধারণত কারণ লেখা থাকে। কপি করে আমাকে পাঠাও। (পাঠানোর আগে দেখে নিও লগে কোনো পাসওয়ার্ড বা key নেই।)
 
@@ -110,5 +110,5 @@ Chrome খুললে **F12** চাপো → উপরে ফোন আকৃ
 
 ## নিরাপত্তা মনে রাখো
 
-- Neon-এর connection string, `JWT_SECRET`, আর `ANTHROPIC_API_KEY` **শুধু Render-এর Environment-এ** থাকবে। কোডে, GitHub-এ, চ্যাটে কোথাও না।
+- Neon-এর connection string, `JWT_SECRET`, আর `GEMINI_API_KEY` **শুধু Render-এর Environment-এ** থাকবে। কোডে, GitHub-এ, চ্যাটে কোথাও না।
 - রিপো public হলেও সমস্যা নেই, কারণ কোডে কোনো গোপন জিনিস নেই; সব আছে Render-এর ভেতরে।
