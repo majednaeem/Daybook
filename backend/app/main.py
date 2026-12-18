@@ -17,10 +17,13 @@ logger = logging.getLogger("nbot")
 
 app = FastAPI(title=settings.app_name, version=settings.app_version)
 
-if settings.cors_origin_list:
+# CORS lets a web page (the app running in Chrome) call this server from another address.
+# The Android app doesn't need it; browsers do.
+if settings.cors_origin_list or settings.cors_origin_regex:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
+        allow_origin_regex=settings.cors_origin_regex,
         allow_methods=["*"],
         allow_headers=["*"],
     )

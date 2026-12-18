@@ -123,7 +123,9 @@ Nbot AI একটা Android অ্যাপ। এটা দিয়ে তু
   - **কেন:** PATH হলো Windows-এর একটা তালিকা, কোন ফোল্ডারে প্রোগ্রাম খুঁজতে হবে। এটা যোগ করলে যেকোনো জায়গা থেকে `flutter` কমান্ড চলবে।
 - **যাচাই:** নতুন PowerShell-এ `flutter --version`।
 
-### ৩.৪ Android Studio
+### ৩.৪ Android Studio (ঐচ্ছিক, এখন বাদ দিতে পারো)
+
+> **Android Studio ভারী আর ধীর লাগলে এটা ইনস্টল করার দরকার নেই।** রোজকার কাজ আমরা VS Code-এ করবো আর অ্যাপ চালাবো Chrome-এ (অংশ ৪.৪)। আসল ফোনে চালাতে চাইলে Android Studio ছাড়াই হালকা পথ আছে (অংশ ৪.৫)। নিচের অংশটা শুধু emulator ব্যবহার করতে চাইলে।
 
 - **কী:** Android-এর জন্য দরকারি জিনিস (Android SDK) আর **emulator**। Emulator হলো কম্পিউটারের ভেতরে একটা নকল Android ফোন, যেখানে অ্যাপ চালিয়ে দেখা যায়।
 - **কীভাবে:**
@@ -144,7 +146,7 @@ Nbot AI একটা Android অ্যাপ। এটা দিয়ে তু
 ### ৩.৫ Python 3.12
 
 - **কী:** সার্ভার চালানোর ভাষা।
-- **কীভাবে:** https://www.python.org/downloads/ থেকে 3.12 নামাও। ইনস্টলের প্রথম পাতায় **"Add python.exe to PATH"**-এ অবশ্যই টিক দিও।
+- **কীভাবে:** https://www.python.org/downloads/ থেকে 3.12 বা নতুন সংস্করণ নামাও। ইনস্টলের প্রথম পাতায় **"Add python.exe to PATH"**-এ অবশ্যই টিক দিও।
 - **যাচাই:** `py -3.12 --version` → `Python 3.12.x`।
 
 ### ৩.৬ PostgreSQL 17
@@ -209,7 +211,9 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 **যাচাই:** ব্রাউজারে খোলো http://localhost:8000/api/v1/health। দেখাবে `{"status":"ok","database":"ok",...}`।
 আর http://localhost:8000/docs খুললে সার্ভারের পুরো API একটা সুন্দর পাতায় দেখা যাবে। সেখান থেকে সরাসরি "Try it out" চেপে register/login পরীক্ষাও করা যায়। এটা শেখার জন্য দারুণ জায়গা।
 
-### ৪.৩ অ্যাপ চালানো
+### ৪.৩ অ্যাপ চালানো (Android emulator দিয়ে)
+
+> Android Studio ব্যবহার না করলে এই অংশ বাদ দাও, সরাসরি ৪.৪-এ যাও।
 
 Android Studio থেকে emulator চালু করো। তারপর **আরেকটা** PowerShell খোলো (সার্ভারেরটা খোলা থাকুক):
 
@@ -225,6 +229,83 @@ flutter run --dart-define-from-file=env/dev.json
    - অ্যাপ চলার সময় টার্মিনালে `r` চাপলে **hot reload**: কোডের পরিবর্তন সাথে সাথে অ্যাপে দেখা যাবে, অ্যাপ বন্ধ না করেই। `q` চাপলে বন্ধ।
 
 **যা দেখা উচিত:** সাইন ইন স্ক্রিন → **Create account** চাপো → নাম, ইমেইল, পাসওয়ার্ড দাও → Home-এ "Hello, তোমার নাম" আর সবুজ "Server connected"। উপরে **বাংলা** বাটনে চাপ দিলে ভাষা বদলাবে। অ্যাপ বন্ধ করে আবার খুললেও সাইন ইন থাকবে। ⋮ মেনু → Sign out।
+
+### ৪.৪ সহজ পথ: VS Code-এ কোড, Chrome-এ অ্যাপ (Android Studio লাগবে না)
+
+**কেন Chrome?** Flutter একই কোড থেকে Android অ্যাপ আর ওয়েবসাইট দুটোই বানাতে পারে। Chrome-এ চালানো emulator-এর চেয়ে অনেক হালকা আর দ্রুত, তাই রোজকার শেখা আর বানানোর কাজ Chrome-এ করবো। শেষে আসল ফোনে চালিয়ে দেখবো (৪.৫)।
+
+একটা জিনিস মনে রাখো: Chrome শুধু আমাদের পরীক্ষার জায়গা। আমাদের আসল লক্ষ্য Android অ্যাপই। দুই জায়গায় দেখতে প্রায় একই, ছোটখাটো পার্থক্য থাকতে পারে।
+
+**ধাপগুলো:**
+
+1. সার্ভার চালু রাখো (৪.২-এর মতো, একটা PowerShell-এ `uvicorn ...` চলছে)।
+2. VS Code খোলো → **File → Open Folder** → `C:\dev\nbot-ai` বেছে নাও।
+3. VS Code-এর ভেতরেই টার্মিনাল খোলো: উপরের মেনু **Terminal → New Terminal** (অথবা `` Ctrl + ` ``)। আলাদা PowerShell খোলার দরকার নেই।
+4. টার্মিনালে লেখো:
+
+   ```powershell
+   cd mobile
+   flutter pub get
+   flutter run -d chrome
+   ```
+
+   - `-d chrome` মানে "device (যেখানে চালাবে) = Chrome"। Flutter নিজেই একটা Chrome জানালা খুলে অ্যাপ দেখাবে।
+   - সার্ভারের ঠিকানা কিছু বলে দিতে হবে না: Chrome-এ চললে অ্যাপ নিজেই `http://localhost:8000` ব্যবহার করে (`lib/core/config.dart` দেখো, সেখানে এই নিয়ম লেখা)।
+5. অ্যাপ চলার সময় কোড বদলালে টার্মিনালে `r` চাপো (hot reload)। পুরো নতুন করে চালাতে `R`। বন্ধ করতে `q`।
+
+**ফোনের মাপে দেখতে:** Chrome-এ `F12` চাপো → উপরে বাঁ দিকের ফোন-ট্যাবলেট আইকনে (Toggle device toolbar) ক্লিক করো → উপরের তালিকা থেকে কোনো ফোন বেছে নাও, যেমন Pixel 7। এখন অ্যাপটা ফোনের মাপে দেখাবে।
+
+**CORS কী, আর কেন সার্ভারে বদল করেছি?** ব্রাউজার নিরাপত্তার জন্য একটা নিয়ম মানে: এক ঠিকানার পাতা (Flutter-এর `http://localhost:54321` জাতীয় ঠিকানা) অন্য ঠিকানার সার্ভারে (`http://localhost:8000`) অনুরোধ পাঠাতে পারবে না, যদি না সার্ভার নিজে অনুমতি দেয়। এই অনুমতির নাম **CORS**। আমাদের সার্ভার development মোডে (`APP_ENV=development`) তোমার কম্পিউটারের যেকোনো `localhost` ঠিকানাকে অনুমতি দেয়, অন্য কাউকে না (`backend/app/main.py` আর `config.py` দেখো)। Android অ্যাপের এটা লাগে না, শুধু ব্রাউজারের লাগে।
+
+**ছোট পার্থক্য:** ব্রাউজারে টোকেন রাখা হয় Chrome-এর নিজের স্টোরেজে (এনক্রিপ্ট করে)। তাই Chrome বন্ধ করে `flutter run -d chrome` আবার চালালে প্রতিবার নতুন একটা পরিষ্কার Chrome খোলে, আর আবার সাইন ইন করতে হতে পারে। এটা স্বাভাবিক।
+
+### ৪.৫ আসল Android ফোনে চালানো (USB দিয়ে, Android Studio ছাড়া)
+
+ফোনে অ্যাপ বানাতে Flutter-এর **Android SDK** (Android অ্যাপ বানানোর যন্ত্রপাতি) আর **Java (JDK)** লাগে। Android Studio এগুলো একসাথে দেয়, কিন্তু আমরা শুধু দরকারি অংশটুকু আলাদা ইনস্টল করবো। এটা একবারই করতে হবে, ২০-৩০ মিনিট লাগতে পারে।
+
+**ক) Java 17 ইনস্টল:**
+https://adoptium.net থেকে **Temurin 17 (LTS)**, Windows x64 `.msi` নামাও। ইনস্টলের সময় **"Set JAVA_HOME variable"** অপশনটা চালু (Will be installed) করে দিও। যাচাই: নতুন PowerShell-এ `java -version`।
+
+**খ) Android SDK (শুধু command-line tools):**
+
+1. https://developer.android.com/studio পাতার নিচে **"Command line tools only"** অংশ থেকে Windows-এর zip নামাও।
+2. `C:\dev\android\cmdline-tools\latest` ফোল্ডার বানাও। zip-এর ভেতরের `cmdline-tools` ফোল্ডারের **ভেতরের সবকিছু** (`bin`, `lib` …) এই `latest` ফোল্ডারে রাখো। অর্থাৎ শেষে `C:\dev\android\cmdline-tools\latest\bin\sdkmanager.bat` থাকতে হবে।
+3. Environment variables (৩.৩-এর মতো) খুলে:
+   - **New** → নাম `ANDROID_HOME`, মান `C:\dev\android`
+   - **Path**-এ যোগ করো `C:\dev\android\cmdline-tools\latest\bin` আর `C:\dev\android\platform-tools`
+4. নতুন PowerShell খুলে চালাও:
+
+   ```powershell
+   sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+   flutter config --android-sdk C:\dev\android
+   flutter doctor --android-licenses
+   flutter doctor
+   ```
+
+   - `sdkmanager`: Android SDK-র দরকারি অংশ নামায়। `platform-tools`-এ থাকে `adb` (কম্পিউটার আর ফোনের মধ্যে কথা বলার টুল)।
+   - লাইসেন্সে প্রতিবার `y`।
+   - শেষে `flutter doctor`-এ "Android toolchain"-এর পাশে ✓ আসা উচিত। "Android Studio not installed" লেখা থাকলে সমস্যা নেই। এরর এলে পুরো লেখাটা আমাকে পাঠাও, কারণ সংস্করণ নম্বর মাঝে মাঝে বদলায়।
+
+**গ) ফোন তৈরি করা:**
+
+1. ফোনের **Settings → About phone** → **Build number**-এ ৭ বার চাপো। "You are now a developer" দেখাবে।
+2. **Settings → System → Developer options** (ফোনভেদে অন্য জায়গায় হতে পারে) → **USB debugging** চালু করো।
+3. USB তার দিয়ে ফোন কম্পিউটারে লাগাও। ফোনে "Allow USB debugging?" এলে **Allow** চাপো।
+4. যাচাই: `flutter devices`। তালিকায় তোমার ফোনের নাম দেখা উচিত।
+
+**ঘ) চালানো:**
+
+```powershell
+adb reverse tcp:8000 tcp:8000
+cd mobile
+flutter run --dart-define-from-file=env/phone.json
+```
+
+- `adb reverse tcp:8000 tcp:8000`: এটাই আসল কৌশল। এটা USB তারের ভেতর দিয়ে একটা "সুড়ঙ্গ" বানায়: ফোনের `localhost:8000`-এ কিছু পাঠালে সেটা সোজা তোমার কম্পিউটারের `localhost:8000`-এ (আমাদের সার্ভারে) চলে যায়। তাই Wi-Fi বা IP ঠিকানা নিয়ে ভাবতে হয় না। **প্রতিবার ফোন খুলে আবার লাগালে এটা আবার চালাতে হবে।**
+- `env/phone.json`-এ লেখা আছে সার্ভারের ঠিকানা `http://localhost:8000`।
+- প্রথমবার বিল্ড হতে ৫-১০ মিনিট লাগতে পারে, পরে অনেক দ্রুত। অ্যাপটা ফোনে ইনস্টল হয়ে থাকবে, "Nbot AI" নামে।
+
+**কোনটা কখন:** রোজ কোড লেখা আর দেখা → Chrome (দ্রুত)। একটা ধাপ শেষ হলে → ফোনে চালিয়ে দেখো সব ঠিক আছে কিনা।
 
 ---
 
@@ -348,7 +429,7 @@ String get tasks => _t('Tasks', 'কাজ');
 
 1. **`sign_in_screen.dart`**: `_submit()` চলে। আগে ফর্ম যাচাই করে (ইমেইল ঠিক আছে? পাসওয়ার্ড খালি না তো?)। ঠিক থাকলে বাটনে ঘুরন্ত চিহ্ন দেখায়।
 2. **`auth_controller.dart`**: `signIn()` ডাকা হয়।
-3. **`api_client.dart`**: `login()` তথ্যটা JSON বানিয়ে `POST http://10.0.2.2:8000/api/v1/auth/login`-এ পাঠায়।
+3. **`api_client.dart`**: `login()` তথ্যটা JSON বানিয়ে সার্ভারের `/api/v1/auth/login` ঠিকানায় POST করে পাঠায় (Chrome-এ `http://localhost:8000`, emulator-এ `http://10.0.2.2:8000`)।
 4. **সার্ভার, `routers/auth.py`**: `login()` ফাংশন চলে। `schemas.py` তথ্য যাচাই করে, ডাটাবেস থেকে ইউজার খোঁজে, `security.py` দিয়ে পাসওয়ার্ড মেলায়।
 5. মিললে **`security.py`**-এর `create_access_token()` একটা টোকেন বানায়, আর সার্ভার `200` সহ টোকেন + ইউজারের তথ্য ফেরত পাঠায়।
 6. **অ্যাপ, `auth_controller.dart`**: টোকেনটা `token_store.dart` দিয়ে ফোনে নিরাপদে রাখে, তারপর `notifyListeners()` ডেকে সবাইকে জানায় "সাইন ইন হয়ে গেছে"।
@@ -388,8 +469,10 @@ flutter test
 | health-এ `"database":"unreachable"` | PostgreSQL চলছে না, বা `.env`-এ ভুল পাসওয়ার্ড | Windows Services-এ postgresql চালু কিনা দেখো; `DATABASE_URL` মেলাও |
 | `password authentication failed for user "nbot"` | ৩.৬-এর ডাটাবেস ইউজার বানানো হয়নি | SQL Shell-এ আবার দুই লাইন চালাও |
 | `relation "users" does not exist` | টেবিল বানানো হয়নি | `alembic upgrade head` |
-| অ্যাপে "Server not reachable" | সার্ভার বন্ধ, বা ভুল ঠিকানা | সার্ভারের জানালা চালু আছে কিনা দেখো; `--dart-define-from-file=env/dev.json` দিয়েছো কিনা |
-| আসল ফোনে "Server not reachable" | ফোন `10.0.2.2` চেনে না | README-র "Using a real phone" অংশ দেখো |
+| অ্যাপে "Server not reachable" | সার্ভার বন্ধ, বা ভুল ঠিকানা | সার্ভারের জানালা চালু আছে কিনা দেখো; ব্রাউজারে http://localhost:8000/api/v1/health খোলে কিনা দেখো |
+| আসল ফোনে "Server not reachable" | USB সুড়ঙ্গ নেই | `adb reverse tcp:8000 tcp:8000` আবার চালাও, আর `env/phone.json` দিয়ে চালিয়েছো কিনা দেখো |
+| Chrome-এ "Server not reachable", কিন্তু ব্রাউজারে health ঠিক আসে | CORS আটকাচ্ছে | `.env`-এ `APP_ENV=development` আছে কিনা দেখো, তারপর সার্ভার বন্ধ করে আবার চালু করো |
+| `flutter devices`-এ ফোন নেই | USB debugging বন্ধ, বা Allow চাপা হয়নি | ফোনের নোটিফিকেশনে USB মোড "File transfer" করে দেখো; তার খুলে আবার লাগাও |
 
 কোনো এরর এলে পুরো লেখাটা কপি করে বা স্ক্রিনশট নিয়ে আমাকে পাঠাও। এরর মেসেজ ভয়ের কিছু না, এটা আসলে বলে দেয় কোথায় সমস্যা।
 
@@ -397,7 +480,7 @@ flutter test
 
 ## ৯. হাতে-কলমে অনুশীলন
 
-পড়ে শেখার চেয়ে নিজে বদলে দেখে অনেক ভালো শেখা যায়। অ্যাপ চালু রেখে (`flutter run`) এগুলো করো। প্রতিটার পর টার্মিনালে `r` চেপে hot reload দাও।
+পড়ে শেখার চেয়ে নিজে বদলে দেখে অনেক ভালো শেখা যায়। অ্যাপ চালু রেখে (`flutter run -d chrome`) এগুলো করো। প্রতিটার পর টার্মিনালে `r` চেপে hot reload দাও।
 
 **অনুশীলন ১: অ্যাপের রং বদলাও**
 `mobile/lib/core/theme.dart` খোলো। এই লাইনটা খুঁজে বের করো:

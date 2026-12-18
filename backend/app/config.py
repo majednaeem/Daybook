@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 60 * 24 * 7  # 7 days
 
     @property
+    def cors_origin_regex(self) -> str | None:
+        """In development, allow the Flutter web dev server (localhost on any port)."""
+        if self.app_env == "development":
+            return r"http://(localhost|127\.0\.0\.1)(:\d+)?"
+        return None
+
+    @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
