@@ -2,6 +2,8 @@
 
 Your personal task and finance assistant: an Android app (Flutter) with a FastAPI backend.
 
+**নতুন? বাংলায় শুরু থেকে শেখার গাইড:** [docs/bn-guide.md](docs/bn-guide.md)
+
 | Folder | What it is |
 | --- | --- |
 | `mobile/` | Flutter app (Android) |
