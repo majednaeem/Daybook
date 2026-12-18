@@ -31,13 +31,16 @@ class Settings(BaseSettings):
 
     # AI assistant. Empty key = the assistant is switched off (the rest of the app still works).
     # gemini: Google's Gemini, has a free tier. anthropic: Claude, paid.
-    ai_provider: str = "gemini"
+    # "auto": Groq when GROQ_API_KEY is set (fastest), otherwise Gemini. Or "groq", "gemini", "anthropic".
+    ai_provider: str = "auto"
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
     gemini_api_key: str = ""
     gemini_model: str = "gemini-3.6-flash"
     anthropic_api_key: str = ""
     assistant_model: str = "claude-opus-5-5"
 
-    @field_validator("gemini_api_key", "anthropic_api_key", "owner_key", "gemini_model")
+    @field_validator("gemini_api_key", "anthropic_api_key", "owner_key", "gemini_model", "groq_api_key", "groq_model", "ai_provider")
     @classmethod
     def strip_pasted_value(cls, value: str) -> str:
         """A value pasted into the Render dashboard can carry a space or newline; strip it."""

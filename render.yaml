@@ -28,9 +28,15 @@ services:
       # A long random secret for sign-in tokens. Render makes one for you.
       - key: JWT_SECRET
         generateValue: true
-      # AI assistant. gemini = Google Gemini (free tier). anthropic = Claude (paid).
+      # AI assistant. auto = Groq if GROQ_API_KEY is set (fastest, free), with Gemini as backup;
+      # otherwise Gemini. Or force one: groq, gemini, anthropic (Claude, paid).
       - key: AI_PROVIDER
-        value: gemini
+        value: auto
+      # Free key from https://console.groq.com/keys
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
       # Free key from https://aistudio.google.com (Get API key). Leave empty to switch the AI off.
       - key: GEMINI_API_KEY
         sync: false
