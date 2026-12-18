@@ -1,7 +1,7 @@
 """Request and response shapes, with input validation."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -59,3 +59,52 @@ class CategoryOut(BaseModel):
     name_bn: str
     type: str
     is_built_in: bool
+
+
+# ---------- Tasks ----------
+
+Priority = Literal["low", "medium", "high"]
+
+
+class TaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    priority: Priority = "medium"
+    due_date: date | None = None
+
+    @field_validator("title")
+    @classmethod
+    def strip_title(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Title cannot be empty")
+        return v
+
+
+class TaskUpdate(BaseModel):
+    """Every field is optional: send only what changed (that's what PATCH means)."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    priority: Priority | None = None
+    due_date: date | None = None
+    is_done: bool | None = None
+
+    @field_validator("title")
+    @classmethod
+    def strip_title(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = v.strip()
+        if not v:
+            raise ValueError("Title cannot be empty")
+        return v
+
+
+class TaskOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    priority: str
+    due_date: date | None
+    is_done: bool
+    created_at: datetime

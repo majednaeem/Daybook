@@ -1,61 +1,10 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:nbot_ai/app.dart';
-import 'package:nbot_ai/core/api_client.dart';
 import 'package:nbot_ai/core/token_store.dart';
 
-const _user = {
-  'id': '1b0e2c55-0000-4000-8000-000000000001',
-  'name': 'Naeem',
-  'email': 'naeem@example.com',
-  'language': 'en',
-  'created_at': '2026-12-18T10:00:00Z',
-};
-
-/// A fake backend: one registered user, password "secret123", token "good-token".
-class FakeBackend {
-  bool up = true;
-  final registered = <String>{'naeem@example.com'};
-
-  http.Response _json(int code, Object body) =>
-      http.Response(jsonEncode(body), code, headers: {'content-type': 'application/json'});
-
-  Future<http.Response> handle(http.Request r) async {
-    if (!up) throw http.ClientException('connection refused');
-    final path = r.url.path;
-    if (path.endsWith('/health')) return _json(200, {'status': 'ok'});
-    if (path.endsWith('/auth/me')) {
-      return r.headers['Authorization'] == 'Bearer good-token'
-          ? _json(200, _user)
-          : _json(401, {'detail': 'Not signed in'});
-    }
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
-    if (path.endsWith('/auth/login')) {
-      final ok = registered.contains(body['email']) && body['password'] == 'secret123';
-      return ok
-          ? _json(200, {'access_token': 'good-token', 'user': _user})
-          : _json(401, {'detail': 'Wrong email or password'});
-    }
-    if (path.endsWith('/auth/register')) {
-      if (registered.contains(body['email'])) {
-        return _json(409, {'detail': 'An account with this email already exists'});
-      }
-      registered.add(body['email'] as String);
-      return _json(201, {
-        'access_token': 'good-token',
-        'user': {..._user, 'name': body['name'], 'email': body['email'], 'language': body['language']},
-      });
-    }
-    return _json(404, {'detail': 'Not Found'});
-  }
-
-  ApiClient client() => ApiClient(baseUrl: 'http://test', httpClient: MockClient(handle));
-}
+import 'fake_backend.dart';
 
 Future<void> _start(WidgetTester tester, FakeBackend backend, TokenStore store) async {
   await tester.pumpWidget(NbotApp(apiClient: backend.client(), tokenStore: store));
