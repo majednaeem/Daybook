@@ -193,7 +193,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   label: Text(label),
                   selected: _filter == value,
                   labelStyle: TextStyle(
-                      color: _filter == value ? context.nb.onInk : context.nb.ink, fontWeight: FontWeight.w600),
+                      color: _filter == value ? context.nb.onAccent : context.nb.ink, fontWeight: FontWeight.w600),
                   onSelected: (_) => setState(() => _filter = value),
                 ),
             ]),

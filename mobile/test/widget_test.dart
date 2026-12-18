@@ -32,7 +32,7 @@ void main() {
     expect(store.ownerKey, 'the-owner-key');
     expect(await store.read(), 'good-token');
     for (final label in ['Home', 'Tasks', 'Money', 'AI']) {
-      expect(find.descendant(of: find.byKey(Key('tab-${['Home', 'Tasks', 'Money', 'AI'].indexOf(label)}')), matching: find.text(label)), findsOneWidget);
+      expect(find.bySemanticsLabel(label), findsOneWidget);
     }
     expect(find.byKey(const Key('add-button')), findsOneWidget);
     // No sign-out in single-owner mode.
@@ -102,7 +102,7 @@ void main() {
 
     expect(backend.ownerLanguage, 'bn');
     expect(find.text('হ্যালো, নাঈম'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('tab-1')), matching: find.text('কাজ')), findsOneWidget);
+    expect(find.bySemanticsLabel('কাজ'), findsOneWidget);
   });
 
   testWidgets('change your name from the menu', (tester) async {

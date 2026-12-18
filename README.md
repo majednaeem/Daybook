@@ -40,7 +40,7 @@
 | ⚡ **Quick add** | One + button: a keypad for expenses and income, or a new task with a reminder. |
 | ✨ **DayBook AI** | Ask "How much did I spend on food?" or say "add 50 taka CNG". It answers from your real data and only saves after you tap **Save**. |
 | 🌐 **English and Bengali** | Switch the language at any time from the account menu. |
-| 🎨 **Always light** | A fixed light theme, so the colors stay the same even when your phone is in dark mode. |
+| 🎨 **Dark green look** | A near-black theme with lime accents that stays the same whatever your phone's light or dark setting. |
 | 🔒 **Just for you** | Single-owner mode: one private access key, no sign-up and no passwords. |
 
 ## Download
@@ -61,7 +61,7 @@
                                             └──▶  AI provider (Groq, Gemini or Claude)
 ```
 
-- **App:** Flutter, Material 3, a custom light theme in the DayBook logo colors, local notifications for reminders.
+- **App:** Flutter, Material 3, a custom dark theme with lime accents and the Poppins font, local notifications for reminders.
 - **Server:** FastAPI, SQLAlchemy 2, Alembic migrations, money stored as exact decimals.
 - **AI:** the model can only read your data through read-only tools. New expenses and tasks come back as cards you confirm, so nothing is saved without your tap, and the AI never makes up numbers. Simple money messages are understood by the server itself, with no AI call at all.
 

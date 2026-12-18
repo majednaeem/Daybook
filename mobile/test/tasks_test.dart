@@ -116,4 +116,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(backend.lastTaskBody!['due_time'], isNull);
   });
+
+  testWidgets('the New task button on Home opens the sheet on Task', (tester) async {
+    final backend = FakeBackend();
+    usePhoneScreen(tester);
+    await tester.pumpWidget(DayBookApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('home-add-task')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('task-title')), findsOneWidget);
+  });
 }

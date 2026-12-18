@@ -21,6 +21,7 @@ class HomeScreen extends StatefulWidget {
     this.onOpenTasks,
     this.onOpenFinance,
     this.onAsk,
+    this.onAdd,
   });
 
   final AppStrings strings;
@@ -33,6 +34,9 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback? onOpenTasks;
   final VoidCallback? onOpenFinance;
   final VoidCallback? onAsk;
+
+  /// Opens the + sheet in expense or task mode.
+  final ValueChanged<AddMode>? onAdd;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -99,40 +103,70 @@ class _HomeScreenState extends State<HomeScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
         children: [
           Row(
             children: [
-              Image.asset('assets/branding/daybook_mark.png', width: 46, height: 40, fit: BoxFit.contain),
+              Container(
+                width: 40,
+                height: 40,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(12)),
+                child: Image.asset('assets/branding/daybook_mark.png', fit: BoxFit.contain),
+              ),
               const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(longDate(DateTime.now(), s), style: TextStyle(fontSize: 13, color: c.muted)),
-                    Text(s.hello(widget.userName),
-                        key: const Key('greeting'),
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-                  ],
-                ),
+              const Expanded(
+                child: Text('DayBook', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
               ),
               ?widget.menu,
             ],
           ),
-          const SizedBox(height: 4),
-          _StatusLine(status: _status, strings: s, onRetry: _load),
-          const SizedBox(height: 16),
+          const SizedBox(height: 22),
+          Text(
+            s.hello(widget.userName),
+            key: const Key('greeting'),
+            style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, height: 1.2),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Text('${longDate(DateTime.now(), s)}  ·  ', style: TextStyle(fontSize: 12.5, color: c.muted)),
+              Flexible(
+                child: _StatusLine(status: _status, strings: s, onRetry: _load),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
           if (_thisMonth != null) ..._money(s, c, _thisMonth!),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('home-add-expense'),
+                  onPressed: widget.onAdd == null ? null : () => widget.onAdd!(AddMode.expense),
+                  icon: const Icon(Icons.add_rounded),
+                  label: FittedBox(child: Text(s.addExpense)),
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const Key('home-add-task'),
+                  onPressed: widget.onAdd == null ? null : () => widget.onAdd!(AddMode.task),
+                  icon: const Icon(Icons.task_alt_rounded),
+                  label: FittedBox(child: Text(s.newTask)),
+                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                ),
+              ),
+            ],
+          ),
           if (_todayTasks != null) ...[
-            const SizedBox(height: 12),
-            _TodayCard(
-              tasks: _todayTasks!,
-              strings: s,
-              onFinish: _finish,
-              onSeeAll: widget.onOpenTasks,
-            ),
+            const SizedBox(height: 20),
+            _TodayCard(tasks: _todayTasks!, strings: s, onFinish: _finish, onSeeAll: widget.onOpenTasks),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           _AskCard(text: s.askExample, onTap: widget.onAsk),
         ],
       ),
@@ -141,31 +175,38 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Widget> _money(AppStrings s, DayBookColors c, MonthSummary m) {
     final change = _spendingChange();
-    const white = Colors.white;
-    final faded = white.withValues(alpha: 0.72);
-    Widget figure(IconData icon, Color tint, String label, String amount, Key key) => Expanded(
-          child: Row(children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(color: white.withValues(alpha: 0.14), shape: BoxShape.circle),
-              child: Icon(icon, size: 18, color: tint),
+    final dark = c.onAccent;
+    final faded = dark.withValues(alpha: 0.7);
+    Widget figure(IconData icon, String label, String amount, Key key) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: dark.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 14, color: faded),
+                const SizedBox(width: 4),
+                Text(label, style: TextStyle(fontSize: 11.5, color: faded)),
+              ],
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: TextStyle(fontSize: 12, color: faded)),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(amount,
-                      key: key,
-                      style: const TextStyle(color: white, fontSize: 16, fontWeight: FontWeight.w700)),
-                ),
-              ]),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                amount,
+                key: key,
+                style: TextStyle(color: dark, fontSize: 17, fontWeight: FontWeight.w600),
+              ),
             ),
-          ]),
-        );
+          ],
+        ),
+      ),
+    );
 
     return [
       Container(
@@ -173,44 +214,49 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
         decoration: BoxDecoration(
           gradient: DayBookColors.heroGradient,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(26),
           boxShadow: [
-            BoxShadow(color: c.blue.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 10)),
+            BoxShadow(color: c.accent.withValues(alpha: 0.16), blurRadius: 40, offset: const Offset(0, 16)),
           ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              Expanded(
-                child: Text(s.leftThisMonth(s.monthLong(DateTime.now().month)),
-                    style: TextStyle(fontSize: 13, color: faded, fontWeight: FontWeight.w500)),
-              ),
-              Icon(Icons.account_balance_wallet_rounded, size: 20, color: c.amber),
-            ]),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s.leftThisMonth(s.monthLong(DateTime.now().month)),
+                    style: TextStyle(fontSize: 13, color: faded, fontWeight: FontWeight.w500),
+                  ),
+                ),
+                Icon(Icons.account_balance_wallet_rounded, size: 20, color: dark),
+              ],
+            ),
             const SizedBox(height: 4),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text(formatMoney(m.balance, s),
-                  key: const Key('sum-balance'),
-                  style: const TextStyle(
-                      fontSize: 36, fontWeight: FontWeight.w800, letterSpacing: -0.8, color: white)),
+              child: Text(
+                formatMoney(m.balance, s),
+                key: const Key('sum-balance'),
+                style: TextStyle(fontSize: 36, fontWeight: FontWeight.w600, letterSpacing: -0.5, color: dark),
+              ),
             ),
-            if (change != null) ...[
-              const SizedBox(height: 6),
-              _ChangePill(change: change, strings: s),
-            ],
+            if (change != null) ...[const SizedBox(height: 6), _ChangePill(change: change, strings: s)],
             const SizedBox(height: 16),
-            Container(height: 1, color: white.withValues(alpha: 0.14)),
-            const SizedBox(height: 14),
-            Row(children: [
-              figure(Icons.south_west_rounded, const Color(0xFF7BE0A1), s.income, formatMoney(m.income, s),
-                  const Key('sum-income')),
-              const SizedBox(width: 12),
-              figure(Icons.north_east_rounded, const Color(0xFFFF9C8A), s.expense, formatMoney(m.expense, s),
-                  const Key('sum-expense')),
-            ]),
+            Row(
+              children: [
+                figure(Icons.south_west_rounded, s.income, formatMoney(m.income, s), const Key('sum-income')),
+                const SizedBox(width: 10),
+                figure(
+                  Icons.north_east_rounded,
+                  s.expense,
+                  formatMoney(m.expense, s),
+                  const Key('sum-expense'),
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -225,7 +271,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (before <= 0) return null;
     return ((now - before) / before * 100).round();
   }
-
 }
 
 class _StatusLine extends StatelessWidget {
@@ -243,16 +288,20 @@ class _StatusLine extends StatelessWidget {
       ServerStatus.online => (strings.serverOnline, c.green),
       ServerStatus.offline => (strings.serverOffline, c.coral),
     };
-    return Row(children: [
-      Icon(Icons.circle, size: 8, color: color),
-      const SizedBox(width: 6),
-      Flexible(
-        child: Text(label,
-            key: const Key('server-status'), style: TextStyle(fontSize: 12.5, color: c.muted)),
-      ),
-      if (status == ServerStatus.offline)
-        TextButton(onPressed: onRetry, child: Text(strings.retry)),
-    ]);
+    return Row(
+      children: [
+        Icon(Icons.circle, size: 8, color: color),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label,
+            key: const Key('server-status'),
+            style: TextStyle(fontSize: 12.5, color: c.muted),
+          ),
+        ),
+        if (status == ServerStatus.offline) TextButton(onPressed: onRetry, child: Text(strings.retry)),
+      ],
+    );
   }
 }
 
@@ -264,18 +313,15 @@ class _ChangePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Spending less than last month is good news (green).
-    final good = change <= 0;
     final text = strings.spendingVsLastMonth(change);
+    final dark = context.nb.onAccent;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
-      child: Text(text,
-          style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: good ? const Color(0xFF7BE0A1) : const Color(0xFFFFB4A6))),
+      decoration: BoxDecoration(color: dark.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: dark),
+      ),
     );
   }
 }
@@ -295,57 +341,79 @@ class _TodayCard extends StatelessWidget {
     final s = strings;
     final c = context.nb;
     final now = DateTime.now();
-    return Card(
+    return Column(
       key: const Key('today-tasks'),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 8, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            Row(children: [
-              Expanded(
-                  child: Text(s.todayTasks, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
-              TextButton(onPressed: onSeeAll, child: Text(s.seeAll, style: TextStyle(color: c.muted))),
-            ]),
-            if (tasks.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10, right: 8),
-                child: Text(s.nothingDueToday, style: TextStyle(color: c.muted)),
-              ),
-            for (final t in tasks.take(_shown))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(children: [
-                  SizedBox(
-                    width: 32,
-                    child: Checkbox(
-                      key: Key('home-done-${t.id}'),
-                      value: false,
-                      onChanged: (_) => onFinish(t),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(t.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(t.isOverdue(now) ? s.overdue : s.today,
-                          style: TextStyle(fontSize: 12, color: t.isOverdue(now) ? c.coral : c.muted)),
-                    ]),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: Icon(Icons.circle, size: 8, color: priorityColor(context, t.priority)),
-                  ),
-                ]),
-              ),
-            if (tasks.length > _shown)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 4, 0, 6),
-                child: Text(s.moreTasks(tasks.length - _shown), style: TextStyle(color: c.muted)),
-              ),
+            Expanded(
+              child: Text(s.todayTasks, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+            ),
+            TextButton(
+              onPressed: onSeeAll,
+              child: Text(s.seeAll, style: TextStyle(color: c.muted)),
+            ),
           ],
         ),
-      ),
+        const SizedBox(height: 4),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (tasks.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 8, 10),
+                    child: Text(s.nothingDueToday, style: TextStyle(color: c.muted)),
+                  ),
+                for (final t in tasks.take(_shown))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 32,
+                          child: Checkbox(
+                            key: Key('home-done-${t.id}'),
+                            value: false,
+                            onChanged: (_) => onFinish(t),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(t.title, style: const TextStyle(fontWeight: FontWeight.w500)),
+                              Text(
+                                [
+                                  t.isOverdue(now) ? s.overdue : s.today,
+                                  if (t.dueTime != null) '⏰ ${friendlyTime(t.dueTime!, s)}',
+                                ].join('  ·  '),
+                                style: TextStyle(fontSize: 12, color: t.isOverdue(now) ? c.coral : c.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(right: 10),
+                          child: Icon(Icons.circle, size: 8, color: priorityColor(context, t.priority)),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (tasks.length > _shown)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 0, 6),
+                    child: Text(s.moreTasks(tasks.length - _shown), style: TextStyle(color: c.muted)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -360,20 +428,32 @@ class _AskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.nb;
     return Material(
-      color: c.ink,
-      borderRadius: BorderRadius.circular(18),
+      color: c.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: c.line),
+      ),
       child: InkWell(
         key: const Key('ask-ai'),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(children: [
-            Icon(Icons.auto_awesome, color: c.amber, size: 20),
-            const SizedBox(width: 10),
-            Expanded(child: Text(text, style: TextStyle(color: c.onInk, fontSize: 13.5))),
-            Icon(Icons.chevron_right_rounded, color: c.onInk.withValues(alpha: 0.6)),
-          ]),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+                child: Icon(Icons.auto_awesome, color: c.onAccent, size: 19),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(text, style: TextStyle(color: c.ink, fontSize: 13.5)),
+              ),
+              Icon(Icons.chevron_right_rounded, color: c.muted),
+            ],
+          ),
         ),
       ),
     );

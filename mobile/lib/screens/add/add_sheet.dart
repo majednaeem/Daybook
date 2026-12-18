@@ -180,7 +180,7 @@ class _AddSheetState extends State<AddSheet> {
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
             child: _saving
                 ? SizedBox(
-                    width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.onInk))
+                    width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.onAccent))
                 : Text(s.save, style: const TextStyle(fontSize: 16)),
           ),
         ],
@@ -297,7 +297,7 @@ class _AddSheetState extends State<AddSheet> {
             avatar: Icon(Icons.circle, size: 10, color: priorityColor(context, p)),
             label: Text(s.priorityName(p)),
             selected: _priority == p,
-            labelStyle: TextStyle(color: _priority == p ? c.onInk : c.ink, fontWeight: FontWeight.w600),
+            labelStyle: TextStyle(color: _priority == p ? c.onAccent : c.ink, fontWeight: FontWeight.w600),
             onSelected: (_) => setState(() => _priority = p),
           ),
       ]),
@@ -385,19 +385,19 @@ class _CategoryChip extends StatelessWidget {
     final c = context.nb;
     final look = categoryLook(context, category.nameEn);
     return Material(
-      color: selected ? c.ink : c.card,
-      shape: StadiumBorder(side: BorderSide(color: selected ? c.ink : c.line)),
+      color: selected ? c.accent : c.card,
+      shape: StadiumBorder(side: BorderSide(color: selected ? c.accent : c.line)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(look.icon, size: 16, color: selected ? c.amber : look.color),
+            Icon(look.icon, size: 16, color: selected ? c.onAccent : look.color),
             const SizedBox(width: 6),
             Text(category.name(bengali),
                 style: TextStyle(
-                    color: selected ? c.onInk : c.ink, fontWeight: FontWeight.w500, fontSize: 13.5)),
+                    color: selected ? c.onAccent : c.ink, fontWeight: FontWeight.w500, fontSize: 13.5)),
           ]),
         ),
       ),
