@@ -11,10 +11,11 @@ Your personal task and finance assistant: an Android app (Flutter) with a FastAP
 
 ## Status
 
-Step 2 of 7 done:
+Step 3 of 7 done:
 
 - Step 1: app skeleton with 5 tabs, light/dark theme, English/Bengali switch, backend health check
 - Step 2: PostgreSQL database (6 tables, 15 built-in categories in English and Bengali), sign up, sign in, sign out; the token is kept in Android secure storage
+- Step 3: Tasks: add, list (To do / Done), edit, tick off and delete tasks with priority and due date. Lesson: [docs/lessons/step3-tasks-bn.md](docs/lessons/step3-tasks-bn.md)
 
 ## Run it on Windows
 

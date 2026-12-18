@@ -5,6 +5,7 @@ import '../core/auth_controller.dart';
 import '../core/strings.dart';
 import 'home_screen.dart';
 import 'placeholder_screen.dart';
+import 'tasks/tasks_screen.dart';
 
 /// Holds the five tabs and the bottom navigation bar.
 /// IndexedStack keeps each tab's state when you switch away and back.
@@ -58,7 +59,7 @@ class _HomeShellState extends State<HomeShell> {
         index: _index,
         children: [
           HomeScreen(strings: s, api: widget.api, userName: widget.auth.user?.name ?? ''),
-          PlaceholderScreen(message: s.tasksSoon, note: s.comingSoon),
+          TasksScreen(strings: s, api: widget.api),
           PlaceholderScreen(message: s.financeSoon, note: s.comingSoon),
           PlaceholderScreen(message: s.insightsSoon, note: s.comingSoon),
           PlaceholderScreen(message: s.assistantSoon, note: s.comingSoon),
