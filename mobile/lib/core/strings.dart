@@ -101,11 +101,43 @@ class AppStrings {
       _t('Nothing to do. Tap + to add a task.', 'কোনো কাজ বাকি নেই। + চেপে কাজ যোগ করুন।');
   String get noDoneTasks => _t('No finished tasks yet.', 'এখনো কোনো কাজ শেষ হয়নি।');
 
+  String monthLong(int month) => (isBengali
+          ? const ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর']
+          : const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'])
+      .elementAt(month - 1);
+
+  // Finance
+  String get income => _t('Income', 'আয়');
+  String get expense => _t('Expense', 'খরচ');
+  String get balance => _t('Balance', 'অবশিষ্ট');
+  String get records => _t('Transactions', 'লেনদেন');
+  String get budgets => _t('Budgets', 'বাজেট');
+  String get previousMonth => _t('Previous month', 'আগের মাস');
+  String get nextMonth => _t('Next month', 'পরের মাস');
+  String get addRecord => _t('Add transaction', 'লেনদেন যোগ করুন');
+  String get editRecord => _t('Edit transaction', 'লেনদেন এডিট করুন');
+  String get amount => _t('Amount (৳)', 'পরিমাণ (৳)');
+  String get amountInvalid =>
+      _t('Enter an amount above 0, like 450 or 99.50', '০-এর বেশি পরিমাণ লিখুন, যেমন ৪৫০ বা ৯৯.৫০');
+  String get category => _t('Category', 'ক্যাটাগরি');
+  String get categoryRequired => _t('Choose a category', 'একটি ক্যাটাগরি বাছুন');
+  String get date => _t('Date', 'তারিখ');
+  String get noteOptional => _t('Note (optional)', 'নোট (ঐচ্ছিক)');
+  String get deleteRecordQuestion => _t('Delete this transaction?', 'লেনদেনটি মুছে ফেলবেন?');
+  String get noRecords => _t('No transactions this month. Tap + to add one.',
+      'এই মাসে কোনো লেনদেন নেই। + চেপে যোগ করুন।');
+  String get noBudgets => _t('No budgets this month. Tap + to set a spending limit for a category.',
+      'এই মাসে কোনো বাজেট নেই। + চেপে কোনো ক্যাটাগরির খরচের সীমা ঠিক করুন।');
+  String get setBudget => _t('Set budget', 'বাজেট ঠিক করুন');
+  String get monthlyLimit => _t('Monthly limit (৳)', 'মাসিক সীমা (৳)');
+  String spentOf(String spent, String limit) => _t('$spent of $limit', '$limit-এর মধ্যে $spent');
+  String left(String amount) => _t('$amount left', '$amount বাকি');
+  String over(String amount) => _t('$amount over', '$amount বেশি');
+  String get deleteBudgetQuestion => _t('Delete this budget?', 'বাজেটটি মুছে ফেলবেন?');
+
   // Placeholders for later steps
   String get comingSoon =>
       _t('This screen is built in a later step.', 'এই স্ক্রিনটি পরের ধাপে তৈরি হবে।');
-  String get financeSoon => _t('Record expenses, income and budgets here (step 4).',
-      'এখানে খরচ, আয় ও বাজেট লিখবেন (ধাপ ৪)।');
   String get insightsSoon => _t('Spending charts will appear here (step 5).',
       'খরচের চার্ট এখানে দেখা যাবে (ধাপ ৫)।');
   String get assistantSoon => _t('Chat with Nbot in English or Bengali (step 6).',

@@ -2,7 +2,9 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Literal
+from datetime import date as date_type
+from decimal import Decimal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
@@ -108,3 +110,72 @@ class TaskOut(BaseModel):
     due_date: date | None
     is_done: bool
     created_at: datetime
+
+
+# ---------- Money ----------
+
+TransactionType = Literal["expense", "income"]
+
+# Amounts: more than 0, at most 9,999,999,999.99, at most 2 digits after the point.
+Amount = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
+
+
+class TransactionCreate(BaseModel):
+    type: TransactionType
+    amount: Amount
+    category_id: uuid.UUID
+    date: date_type | None = None  # empty = today
+    note: str | None = Field(default=None, max_length=500)
+
+
+class TransactionUpdate(BaseModel):
+    """Send only what changed."""
+
+    type: TransactionType | None = None
+    amount: Amount | None = None
+    category_id: uuid.UUID | None = None
+    date: date_type | None = None
+    note: str | None = Field(default=None, max_length=500)
+
+
+class TransactionOut(BaseModel):
+    id: uuid.UUID
+    type: str
+    amount: Decimal
+    date: date_type
+    note: str | None
+    category_id: uuid.UUID
+    category_en: str
+    category_bn: str
+
+
+class CategoryTotal(BaseModel):
+    category_id: uuid.UUID
+    category_en: str
+    category_bn: str
+    total: Decimal
+
+
+class MonthSummary(BaseModel):
+    month: str  # "2026-12"
+    income: Decimal
+    expense: Decimal
+    balance: Decimal  # income - expense
+    expense_by_category: list[CategoryTotal]
+
+
+class BudgetSet(BaseModel):
+    category_id: uuid.UUID
+    month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")  # "2026-12"
+    amount: Amount
+
+
+class BudgetOut(BaseModel):
+    id: uuid.UUID
+    month: str
+    category_id: uuid.UUID
+    category_en: str
+    category_bn: str
+    amount: Decimal  # the limit
+    spent: Decimal  # expenses in that category this month
+    remaining: Decimal  # amount - spent (negative = over budget)

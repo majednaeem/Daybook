@@ -520,6 +520,7 @@ SELECT password_hash FROM users;
 প্রতিটা ধাপের জন্য আলাদা লেসন আছে, `docs/lessons/` ফোল্ডারে:
 
 - [লেসন ৩: Tasks (কাজের তালিকা)](lessons/step3-tasks-bn.md)
+- [লেসন ৪: Finance (খরচ, আয়, বাজেট)](lessons/step4-finance-bn.md)
 
 ## ১১. সামনে কী (ধাপ ৩-এর আগে লেখা)
 

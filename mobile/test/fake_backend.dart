@@ -62,6 +62,116 @@ class FakeBackend {
     return _json(405, {'detail': 'Method not allowed'});
   }
 
+
+  // ---------- money ----------
+  final categories = [
+    {'id': 'c-food', 'name_en': 'Food', 'name_bn': 'খাবার', 'type': 'expense', 'is_built_in': true},
+    {'id': 'c-transport', 'name_en': 'Transport', 'name_bn': 'যাতায়াত', 'type': 'expense', 'is_built_in': true},
+    {'id': 'c-salary', 'name_en': 'Salary', 'name_bn': 'বেতন', 'type': 'income', 'is_built_in': true},
+  ];
+  final records = <Map<String, dynamic>>[];
+  final budgets = <Map<String, dynamic>>[];
+
+  Map<String, dynamic> _category(String id) => categories.firstWhere((c) => c['id'] == id);
+
+  Map<String, dynamic> addRecord(String type, String amount, String categoryId, String date, {String? note}) {
+    final c = _category(categoryId);
+    final r = {
+      'id': 'm-${_nextId++}',
+      'type': type,
+      'amount': double.parse(amount).toStringAsFixed(2),
+      'date': date,
+      'note': note,
+      'category_id': categoryId,
+      'category_en': c['name_en'],
+      'category_bn': c['name_bn'],
+    };
+    records.add(r);
+    return r;
+  }
+
+  String _sum(Iterable<Map<String, dynamic>> rs) =>
+      rs.fold<double>(0, (t, r) => t + double.parse(r['amount'] as String)).toStringAsFixed(2);
+
+  Iterable<Map<String, dynamic>> _inMonth(String month) =>
+      records.where((r) => (r['date'] as String).startsWith(month));
+
+  Map<String, dynamic> _budgetOut(Map<String, dynamic> b) {
+    final spent = _sum(_inMonth(b['month'] as String)
+        .where((r) => r['type'] == 'expense' && r['category_id'] == b['category_id']));
+    final c = _category(b['category_id'] as String);
+    return {
+      ...b,
+      'category_en': c['name_en'],
+      'category_bn': c['name_bn'],
+      'spent': spent,
+      'remaining': (double.parse(b['amount'] as String) - double.parse(spent)).toStringAsFixed(2),
+    };
+  }
+
+  http.Response? _handleMoney(http.Request r) {
+    final path = r.url.path;
+    final isMoney = path.endsWith('/categories') || path.contains('/transactions') || path.contains('/budgets');
+    if (!isMoney) return null;
+    if (r.headers['Authorization'] != 'Bearer good-token') return _json(401, {'detail': 'Not signed in'});
+    final month = r.url.queryParameters['month'] ?? '';
+
+    if (path.endsWith('/categories')) return _json(200, categories);
+    if (path.endsWith('/transactions/summary')) {
+      final rs = _inMonth(month);
+      final income = _sum(rs.where((x) => x['type'] == 'income'));
+      final expense = _sum(rs.where((x) => x['type'] == 'expense'));
+      return _json(200, {
+        'month': month,
+        'income': income,
+        'expense': expense,
+        'balance': (double.parse(income) - double.parse(expense)).toStringAsFixed(2),
+        'expense_by_category': <Object>[],
+      });
+    }
+    if (path.endsWith('/transactions') && r.method == 'GET') return _json(200, _inMonth(month).toList());
+    if (path.endsWith('/transactions') && r.method == 'POST') {
+      final b = jsonDecode(r.body) as Map<String, dynamic>;
+      return _json(201, addRecord(b['type'] as String, b['amount'] as String, b['category_id'] as String,
+          b['date'] as String, note: b['note'] as String?));
+    }
+    if (path.contains('/transactions/')) {
+      final i = records.indexWhere((x) => x['id'] == path.split('/').last);
+      if (i < 0) return _json(404, {'detail': 'Transaction not found'});
+      if (r.method == 'DELETE') {
+        records.removeAt(i);
+        return http.Response('', 204);
+      }
+      final b = jsonDecode(r.body) as Map<String, dynamic>;
+      final old = records[i];
+      records.removeAt(i);
+      final updated = addRecord(b['type'] as String, b['amount'] as String, b['category_id'] as String,
+          b['date'] as String, note: b['note'] as String?);
+      updated['id'] = old['id'];
+      return _json(200, updated);
+    }
+    if (path.endsWith('/budgets') && r.method == 'GET') {
+      return _json(200, budgets.where((b) => b['month'] == month).map(_budgetOut).toList());
+    }
+    if (path.endsWith('/budgets') && r.method == 'PUT') {
+      final b = jsonDecode(r.body) as Map<String, dynamic>;
+      budgets.removeWhere((x) => x['month'] == b['month'] && x['category_id'] == b['category_id']);
+      final budget = {
+        'id': 'b-${_nextId++}',
+        'month': b['month'],
+        'category_id': b['category_id'],
+        'amount': double.parse(b['amount'] as String).toStringAsFixed(2),
+      };
+      budgets.add(budget);
+      return _json(200, _budgetOut(budget));
+    }
+    if (path.contains('/budgets/') && r.method == 'DELETE') {
+      budgets.removeWhere((b) => b['id'] == path.split('/').last);
+      return http.Response('', 204);
+    }
+    return _json(405, {'detail': 'Method not allowed'});
+  }
+
   http.Response _json(int code, Object body) =>
       http.Response(jsonEncode(body), code, headers: {'content-type': 'application/json'});
 
@@ -71,6 +181,8 @@ class FakeBackend {
     if (path.endsWith('/health')) return _json(200, {'status': 'ok'});
     final taskResponse = _handleTasks(r);
     if (taskResponse != null) return taskResponse;
+    final moneyResponse = _handleMoney(r);
+    if (moneyResponse != null) return moneyResponse;
     if (path.endsWith('/auth/me')) {
       return r.headers['Authorization'] == 'Bearer good-token'
           ? _json(200, fakeUser)

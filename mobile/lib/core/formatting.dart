@@ -22,3 +22,40 @@ String friendlyDate(DateTime date, AppStrings s, {DateTime? now}) {
   final text = '${date.day} ${s.monthShort(date.month)}';
   return s.isBengali ? toBengaliDigits(text) : text;
 }
+
+/// "১২৩.৫০" -> "123.50", so people can type amounts with Bengali digits.
+String toLatinDigits(String input) {
+  const bn = '০১২৩৪৫৬৭৮৯';
+  return input.replaceAllMapped(RegExp('[০-৯]'), (m) => bn.indexOf(m[0]!).toString());
+}
+
+/// Cleans what the user typed into an amount the server accepts, or returns null if it isn't one.
+/// "১,২৫০.৫" -> "1250.5"; "0", "abc", "1.234" -> null
+String? parseAmount(String typed) {
+  final text = toLatinDigits(typed).replaceAll(',', '').trim();
+  if (!RegExp(r'^\d{1,10}(\.\d{1,2})?$').hasMatch(text)) return null;
+  if (double.parse(text) <= 0) return null;
+  return text;
+}
+
+/// "1250.50" -> "৳1,250.50"; "1250.00" -> "৳1,250"; in Bengali with Bengali digits.
+String formatMoney(String amount, AppStrings s) {
+  var text = amount;
+  final negative = text.startsWith('-');
+  if (negative) text = text.substring(1);
+  final parts = text.split('.');
+  final whole = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+  final cents = parts.length > 1 && parts[1] != '00' && parts[1] != '0' ? '.${parts[1]}' : '';
+  final result = '${negative ? '-' : ''}৳$whole$cents';
+  return s.isBengali ? toBengaliDigits(result) : result;
+}
+
+/// 2026-12 as the server expects it.
+String monthParam(DateTime month) =>
+    '${month.year.toString().padLeft(4, '0')}-${month.month.toString().padLeft(2, '0')}';
+
+/// "December 2026" / "ডিসেম্বর ২০২৬"
+String monthTitle(DateTime month, AppStrings s) {
+  final text = '${s.monthLong(month.month)} ${month.year}';
+  return s.isBengali ? toBengaliDigits(text) : text;
+}
