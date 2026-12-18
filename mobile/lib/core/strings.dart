@@ -24,7 +24,8 @@ class AppStrings {
   String get switchLanguage => _t('বাংলা', 'English');
 
   // Server status
-  String get serverChecking => _t('Checking server…', 'সার্ভার যাচাই হচ্ছে…');
+  String get serverChecking => _t('Connecting to server… (can take up to a minute)',
+      'সার্ভারে সংযোগ হচ্ছে… (এক মিনিট পর্যন্ত লাগতে পারে)');
   String get serverOnline => _t('Server connected', 'সার্ভার সংযুক্ত');
   String get serverOffline =>
       _t('Server not reachable', 'সার্ভারে সংযোগ করা যাচ্ছে না');

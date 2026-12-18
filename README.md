@@ -102,6 +102,10 @@ flutter test
 
 The app uses plain `http://` on your home network (`usesCleartextTraffic` in `AndroidManifest.xml`). Don't use it on public Wi-Fi; switch to `https://` when the server is hosted.
 
+### Online server (Render + Neon)
+
+`render.yaml` deploys the backend to Render's free plan (Singapore) with a Neon Postgres database: migrations run on every start, secrets (`DATABASE_URL`, `JWT_SECRET`, `ANTHROPIC_API_KEY`) live only in Render's environment, and `/api/v1/health` is the health check. Step-by-step Bengali guide: [docs/deploy-render-neon-bn.md](docs/deploy-render-neon-bn.md). The free server sleeps after 15 idle minutes and takes about a minute to wake, so the app waits up to 75 seconds per request.
+
 ### AI assistant
 
 Put `ANTHROPIC_API_KEY=...` in `backend/.env` (create a key at https://platform.claude.com) and restart the server. Without a key everything else works and the assistant tab explains what is missing. Server-side refusal fallbacks are enabled (`fallbacks: "default"`).

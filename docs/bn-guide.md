@@ -521,6 +521,7 @@ SELECT password_hash FROM users;
 
 - [লেসন ৩: Tasks (কাজের তালিকা)](lessons/step3-tasks-bn.md)
 - [লেসন ৪: Finance (খরচ, আয়, বাজেট)](lessons/step4-finance-bn.md)
+- [সার্ভার ইন্টারনেটে তোলা: Render + Neon](deploy-render-neon-bn.md)
 - [লেসন ৫–৭: Insights, AI Assistant, আর ফোনে আসল অ্যাপ (APK)](lessons/step5-7-bn.md): **ফোনে চালানোর ধাপগুলো এখানে**
 
 ## ১১. সামনে কী
