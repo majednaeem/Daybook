@@ -65,7 +65,7 @@ The interactive API docs are at http://localhost:8000/docs.
 
 ### 2. Run the app
 
-**Easiest: in Chrome** (no Android Studio needed): `cd mobile`, `flutter pub get`, `flutter run -d chrome`. The app uses http://localhost:8000 automatically, and the backend allows the Flutter web dev server in development.
+**Easiest: in Chrome** (no Android Studio needed): `cd mobile`, `flutter pub get`, `flutter run -d chrome`. By default the app uses the online server https://nbot-ai-api.onrender.com. To use the server on your PC instead, add `--dart-define-from-file=env/local-chrome.json` (see `mobile/env/README.md`). Press F12 and Ctrl+Shift+M in Chrome to see it at phone size.
 
 **Real phone over USB:** `adb reverse tcp:8000 tcp:8000`, then `flutter run --dart-define-from-file=env/phone.json`. See [docs/bn-guide.md](docs/bn-guide.md) section 4.5 for setting up the Android SDK without Android Studio.
 

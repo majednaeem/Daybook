@@ -26,6 +26,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Check the online server (wakes it up; informational only)
+        continue-on-error: true
+        run: curl -sS -m 120 https://nbot-ai-api.onrender.com/api/v1/health
       - run: flutter pub get
       - run: flutter test
       - run: flutter build apk --release --build-number=${{ github.run_number }}

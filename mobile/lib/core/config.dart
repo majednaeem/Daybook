@@ -1,17 +1,15 @@
-import 'package:flutter/foundation.dart';
-
 /// Build-time settings, passed with --dart-define or --dart-define-from-file.
 class AppConfig {
   AppConfig._();
 
+  /// The online server on Render. Used when nothing else is set.
+  static const String onlineServer = 'https://nbot-ai-api.onrender.com';
+
   static const String _fromBuild = String.fromEnvironment('API_BASE_URL');
 
   /// Backend address.
-  /// - Set API_BASE_URL to override (for example for a real phone or a hosted server).
-  /// - Chrome on your PC: the backend is at http://localhost:8000.
-  /// - Android emulator: 10.0.2.2 is how the emulator reaches your PC.
-  static String get apiBaseUrl {
-    if (_fromBuild.isNotEmpty) return _fromBuild;
-    return kIsWeb ? 'http://localhost:8000' : 'http://10.0.2.2:8000';
-  }
+  /// - Default: the online server, on phone and in Chrome alike.
+  /// - Set API_BASE_URL to use a server on your own PC instead (see env/README.md).
+  /// - Users can also change it inside the app (sign-in screen, or the ⋮ menu).
+  static String get apiBaseUrl => _fromBuild.isNotEmpty ? _fromBuild : onlineServer;
 }

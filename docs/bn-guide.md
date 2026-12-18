@@ -250,7 +250,7 @@ flutter run --dart-define-from-file=env/dev.json
    ```
 
    - `-d chrome` মানে "device (যেখানে চালাবে) = Chrome"। Flutter নিজেই একটা Chrome জানালা খুলে অ্যাপ দেখাবে।
-   - সার্ভারের ঠিকানা কিছু বলে দিতে হবে না: Chrome-এ চললে অ্যাপ নিজেই `http://localhost:8000` ব্যবহার করে (`lib/core/config.dart` দেখো, সেখানে এই নিয়ম লেখা)।
+   - **আপডেট:** এখন কিছু না বললে অ্যাপ অনলাইন সার্ভার (https://nbot-ai-api.onrender.com) ব্যবহার করে। নিজের PC-র সার্ভার চাইলে: `flutter run -d chrome --dart-define-from-file=env/local-chrome.json`।
 5. অ্যাপ চলার সময় কোড বদলালে টার্মিনালে `r` চাপো (hot reload)। পুরো নতুন করে চালাতে `R`। বন্ধ করতে `q`।
 
 **ফোনের মাপে দেখতে:** Chrome-এ `F12` চাপো → উপরে বাঁ দিকের ফোন-ট্যাবলেট আইকনে (Toggle device toolbar) ক্লিক করো → উপরের তালিকা থেকে কোনো ফোন বেছে নাও, যেমন Pixel 7। এখন অ্যাপটা ফোনের মাপে দেখাবে।
