@@ -1,6 +1,7 @@
 """Conversation loop for Google Gemini. Used when AI_PROVIDER=gemini (the default, it has a free tier)."""
 
 import logging
+import time
 from typing import Any, Protocol
 
 from sqlalchemy.orm import Session
@@ -22,6 +23,11 @@ logger = logging.getLogger("nbot.assistant")
 
 # Reasons Gemini stops without a usable answer because of its safety rules.
 _BLOCKED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"}
+
+# The app waits 120 seconds for an answer. Stop well before that, so the user gets a
+# real reply (and any Save cards already prepared) instead of "can't reach the server".
+TIME_BUDGET_SECONDS = 90
+MIN_CALL_SECONDS = 10
 
 
 class GeminiModels(Protocol):
@@ -47,7 +53,14 @@ def _config(user: User):
         ],
         # We run the tools ourselves, so we can check every input and never let the AI save anything.
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+        # Short thinking: these are small bookkeeping questions, and long thinking made answers slow.
+        thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
     )
+
+
+def _is_timeout(error: Exception) -> bool:
+    """The SDK's HTTP library (httpx, or its fork httpx2) raises its own TimeoutException."""
+    return isinstance(error, TimeoutError) or any(c.__name__ == "TimeoutException" for c in type(error).__mro__)
 
 
 def _finish_reason(candidate: Any) -> str:
@@ -56,7 +69,13 @@ def _finish_reason(candidate: Any) -> str:
 
 
 def run_chat_gemini(
-    models: GeminiModels, model: str, user: User, db: Session, history: list[dict], message: str
+    models: GeminiModels,
+    model: str,
+    user: User,
+    db: Session,
+    history: list[dict],
+    message: str,
+    time_budget: float = TIME_BUDGET_SECONDS,
 ) -> AssistantResult:
     """Sends the chat to Gemini and runs the tools it asks for until it gives a final answer."""
     from google.genai import errors, types
@@ -68,8 +87,13 @@ def run_chat_gemini(
     contents.append(types.Content(role="user", parts=[types.Part(text=message)]))
     config = _config(user)
     box = ToolBox(user, db)
+    deadline = time.monotonic() + time_budget
 
     for _ in range(MAX_TOOL_ROUNDS):
+        remaining = deadline - time.monotonic()
+        if remaining < MIN_CALL_SECONDS:
+            return AssistantResult(reply=canned(user, "slow"), proposals=box.proposals)
+        config.http_options = types.HttpOptions(timeout=int(remaining * 1000))  # milliseconds
         try:
             response = models.generate_content(model=model, contents=contents, config=config)
         except errors.ClientError as e:
@@ -81,6 +105,9 @@ def run_chat_gemini(
         except errors.APIError as e:
             raise AssistantError(502, "The AI service returned an error.") from e
         except Exception as e:  # network problems and anything unexpected from the SDK
+            if _is_timeout(e):
+                logger.warning("Gemini did not answer within the time budget")
+                return AssistantResult(reply=canned(user, "slow"), proposals=box.proposals)
             logger.exception("Gemini request failed")
             raise AssistantError(503, "Could not reach the AI service.") from e
 

@@ -133,3 +133,43 @@ def test_pasted_key_is_stripped():
     from app.config import Settings
 
     assert Settings(gemini_api_key="  AQ.abc\n").gemini_api_key == "AQ.abc"
+
+
+class TimeoutException(Exception):
+    """Stands in for httpx's ReadTimeout (matched by class name, like httpx2's)."""
+
+
+def test_two_things_in_one_message_give_two_save_cards(client, user, gemini):  # noqa: F811
+    token, cats = user
+    gemini(
+        answer(calls=[
+            call("propose_transaction", {"type": "expense", "amount": "200", "category_id": cats["Transport"],
+                                         "date": None, "note": "CNG to Amberkhana"}),
+            call("propose_task", {"title": "12:20 bus to class", "priority": "medium", "due_date": None}, id="c2"),
+        ]),
+        answer(text="Tap Save on both cards."),
+    )
+    r = chat(client, token, "add 200 taka cng and a task for the 12:20 bus")
+    assert r.status_code == 200
+    assert [p["kind"] for p in r.json()["proposals"]] == ["transaction", "task"]
+
+
+def test_slow_ai_gives_a_reply_and_keeps_the_cards(client, user, gemini):  # noqa: F811
+    token, cats = user
+    gemini(
+        answer(calls=[call("propose_task", {"title": "Bus", "priority": "medium", "due_date": None})]),
+        TimeoutException("read timed out"),
+    )
+    r = chat(client, token, "add a task")
+    assert r.status_code == 200
+    assert "too long" in r.json()["reply"]
+    assert [p["kind"] for p in r.json()["proposals"]] == ["task"]
+
+
+def test_time_budget_stops_before_the_app_gives_up(client, register, gemini):
+    token, _ = register()
+    fake = FakeGemini(answer(text="never sent"))
+    app.dependency_overrides[get_engine] = lambda: partial(run_chat_gemini, fake, "gemini-test", time_budget=0)
+    r = chat(client, token, "hi")
+    assert r.status_code == 200 and "too long" in r.json()["reply"]
+    assert fake.requests == []
