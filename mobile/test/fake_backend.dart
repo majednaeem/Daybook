@@ -4,6 +4,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:nbot_ai/core/api_client.dart';
 
+String monthParamOf(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}';
+
 const fakeUser = {
   'id': '1b0e2c55-0000-4000-8000-000000000001',
   'name': 'Naeem',
@@ -126,8 +128,32 @@ class FakeBackend {
         'income': income,
         'expense': expense,
         'balance': (double.parse(income) - double.parse(expense)).toStringAsFixed(2),
-        'expense_by_category': <Object>[],
+        'expense_by_category': [
+          for (final c in categories.where((c) => c['type'] == 'expense'))
+            if (rs.any((x) => x['category_id'] == c['id']))
+              {
+                'category_id': c['id'],
+                'category_en': c['name_en'],
+                'category_bn': c['name_bn'],
+                'total': _sum(rs.where((x) => x['category_id'] == c['id'])),
+              },
+        ]..sort((a, b) => double.parse(b['total'] as String).compareTo(double.parse(a['total'] as String))),
       });
+    }
+    if (path.endsWith('/transactions/trend')) {
+      final now = DateTime.now();
+      return _json(200, [
+        for (var i = 5; i >= 0; i--)
+          () {
+            final m = monthParamOf(DateTime(now.year, now.month - i));
+            final rs = _inMonth(m);
+            return {
+              'month': m,
+              'income': _sum(rs.where((x) => x['type'] == 'income')),
+              'expense': _sum(rs.where((x) => x['type'] == 'expense')),
+            };
+          }(),
+      ]);
     }
     if (path.endsWith('/transactions') && r.method == 'GET') return _json(200, _inMonth(month).toList());
     if (path.endsWith('/transactions') && r.method == 'POST') {
@@ -172,6 +198,33 @@ class FakeBackend {
     return _json(405, {'detail': 'Method not allowed'});
   }
 
+  // ---------- assistant ----------
+  final chat = <Map<String, dynamic>>[];
+
+  /// What the next chat reply will be. Set it in a test.
+  Map<String, dynamic> nextReply = {'reply': 'Hi!', 'proposals': <Object>[]};
+
+  /// Set to make /assistant/chat fail like a server without an API key.
+  bool assistantOff = false;
+
+  http.Response? _handleAssistant(http.Request r) {
+    final path = r.url.path;
+    if (!path.contains('/assistant')) return null;
+    if (path.endsWith('/history') && r.method == 'GET') return _json(200, chat);
+    if (path.endsWith('/history') && r.method == 'DELETE') {
+      chat.clear();
+      return http.Response('', 204);
+    }
+    if (assistantOff) {
+      return _json(503, {'detail': 'AI assistant is not set up. Add ANTHROPIC_API_KEY to backend/.env and restart the server.'});
+    }
+    final message = (jsonDecode(r.body) as Map<String, dynamic>)['message'];
+    chat
+      ..add({'role': 'user', 'content': message})
+      ..add({'role': 'assistant', 'content': nextReply['reply']});
+    return _json(200, nextReply);
+  }
+
   http.Response _json(int code, Object body) =>
       http.Response(jsonEncode(body), code, headers: {'content-type': 'application/json'});
 
@@ -181,6 +234,8 @@ class FakeBackend {
     if (path.endsWith('/health')) return _json(200, {'status': 'ok'});
     final taskResponse = _handleTasks(r);
     if (taskResponse != null) return taskResponse;
+    final assistantResponse = _handleAssistant(r);
+    if (assistantResponse != null) return assistantResponse;
     final moneyResponse = _handleMoney(r);
     if (moneyResponse != null) return moneyResponse;
     if (path.endsWith('/auth/me')) {

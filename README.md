@@ -11,12 +11,17 @@ Your personal task and finance assistant: an Android app (Flutter) with a FastAP
 
 ## Status
 
-Step 4 of 7 done:
+All 7 MVP steps done. **Install on a phone:** download `nbot-ai.apk` from [Releases](../../releases/latest), then follow [docs/lessons/step5-7-bn.md](docs/lessons/step5-7-bn.md) section 4.
 
 - Step 1: app skeleton with 5 tabs, light/dark theme, English/Bengali switch, backend health check
 - Step 2: PostgreSQL database (6 tables, 15 built-in categories in English and Bengali), sign up, sign in, sign out; the token is kept in Android secure storage
 - Step 3: Tasks: add, list (To do / Done), edit, tick off and delete tasks with priority and due date. Lesson: [docs/lessons/step3-tasks-bn.md](docs/lessons/step3-tasks-bn.md)
 - Step 4: Finance: expenses and income by category, month switcher, monthly totals computed by the database, monthly budgets per category with progress. Lesson: [docs/lessons/step4-finance-bn.md](docs/lessons/step4-finance-bn.md)
+- Step 5: Home shows today's tasks and this month's money; Insights shows spending by category and income vs expense for the last 6 months (`GET /transactions/trend`)
+- Step 6: AI Assistant (Claude, `claude-opus-5-5`): answers from your real data through read-only tools, and suggests new expenses or tasks as cards you confirm before anything is saved. Needs `ANTHROPIC_API_KEY` in `backend/.env`
+- Step 7: the server address can be changed inside the app; GitHub Actions builds a release APK on every push to `mobile/` ([.github/workflows/apk.yml](.github/workflows/apk.yml))
+
+Lesson for steps 5 to 7: [docs/lessons/step5-7-bn.md](docs/lessons/step5-7-bn.md)
 
 ## Run it on Windows
 
@@ -88,12 +93,15 @@ flutter analyze
 flutter test
 ```
 
-### Using a real phone
+### Using a real phone (the APK)
 
-The emulator reaches your PC at `10.0.2.2`. For a phone on the same Wi-Fi, find your PC's IP with `ipconfig` and run:
+1. Start the backend with `--host 0.0.0.0` (as above) and allow Python through Windows Firewall (Private networks).
+2. Find your PC's IP with `ipconfig` (Wi-Fi, IPv4 Address), e.g. `192.168.0.105`. The phone must be on the same Wi-Fi.
+3. Install `nbot-ai.apk` from [Releases](../../releases/latest) (allow installing from your browser when Android asks).
+4. In the app, tap **Server address** under the sign-in form and enter `http://192.168.0.105:8000`.
 
-```powershell
-flutter run --dart-define=API_BASE_URL=http://YOUR_PC_IP:8000
-```
+The app uses plain `http://` on your home network (`usesCleartextTraffic` in `AndroidManifest.xml`). Don't use it on public Wi-Fi; switch to `https://` when the server is hosted.
 
-Allow Python through Windows Firewall when asked.
+### AI assistant
+
+Put `ANTHROPIC_API_KEY=...` in `backend/.env` (create a key at https://platform.claude.com) and restart the server. Without a key everything else works and the assistant tab explains what is missing. Server-side refusal fallbacks are enabled (`fallbacks: "default"`).

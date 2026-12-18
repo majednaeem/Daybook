@@ -11,10 +11,11 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Category, Transaction, User
-from app.months import money, month_text, next_month, parse_month
+from app.months import money, month_text, next_month, parse_month, previous_month
 from app.schemas import (
     CategoryTotal,
     MonthSummary,
+    MonthTotals,
     TransactionCreate,
     TransactionOut,
     TransactionUpdate,
@@ -77,14 +78,8 @@ def list_transactions(
     return [to_out(t) for t in db.scalars(query).all()]
 
 
-@router.get("/summary", response_model=MonthSummary)
-def month_summary(
-    month: str | None = None,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
+def compute_summary(user: User, db: Session, start: date) -> MonthSummary:
     """Totals for one month. All sums are done by the database, never guessed."""
-    start = parse_month(month)
     in_month = (
         Transaction.user_id == user.id,
         Transaction.date >= start,
@@ -117,6 +112,54 @@ def month_summary(
             for r in rows
         ],
     )
+
+
+@router.get("/summary", response_model=MonthSummary)
+def month_summary(
+    month: str | None = None,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return compute_summary(user, db, parse_month(month))
+
+
+def compute_trend(user: User, db: Session, months: int) -> list[MonthTotals]:
+    """Income and expense for each of the last `months` months, oldest first, ending with this month."""
+    last = parse_month(None)
+    starts = [last]
+    for _ in range(months - 1):
+        starts.insert(0, previous_month(starts[0]))
+    first, stop = starts[0], next_month(last)
+
+    sums: dict[tuple[str, str], Decimal] = {}
+    rows = db.execute(
+        select(Transaction.date, Transaction.type, Transaction.amount).where(
+            Transaction.user_id == user.id, Transaction.date >= first, Transaction.date < stop
+        )
+    ).all()
+    # Grouping by month is done here (not in SQL) so it works the same on SQLite and Postgres.
+    # Amounts are Decimal, so the sums stay exact.
+    for row in rows:
+        key = (row.date.strftime("%Y-%m"), row.type)
+        sums[key] = sums.get(key, Decimal("0")) + row.amount
+
+    return [
+        MonthTotals(
+            month=month_text(s),
+            income=money(sums.get((month_text(s), "income"))),
+            expense=money(sums.get((month_text(s), "expense"))),
+        )
+        for s in starts
+    ]
+
+
+@router.get("/trend", response_model=list[MonthTotals])
+def trend(
+    months: int = Query(default=6, ge=1, le=24),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return compute_trend(user, db, months)
 
 
 @router.post("", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)

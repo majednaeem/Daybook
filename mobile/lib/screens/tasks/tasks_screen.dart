@@ -9,10 +9,13 @@ import 'task_tile.dart';
 
 /// The Tasks tab: open and finished tasks, add with +, tap to edit, tick to finish.
 class TasksScreen extends StatefulWidget {
-  const TasksScreen({super.key, required this.strings, required this.api});
+  const TasksScreen({super.key, required this.strings, required this.api, this.refreshKey = 0});
 
   final AppStrings strings;
   final ApiClient api;
+
+  /// Reloads when this changes (the tab was opened again).
+  final int refreshKey;
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -31,6 +34,12 @@ class _TasksScreenState extends State<TasksScreen> {
   }
 
   /// Asks the server for the tasks of the selected filter.
+  @override
+  void didUpdateWidget(TasksScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshKey != widget.refreshKey) _load();
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;

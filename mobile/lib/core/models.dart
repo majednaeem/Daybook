@@ -181,3 +181,53 @@ class Budget {
         remaining: json['remaining'] as String,
       );
 }
+
+/// Income and expense for one month (for the 6-month chart).
+class MonthTotals {
+  const MonthTotals({required this.month, required this.income, required this.expense});
+
+  /// First day of the month.
+  final DateTime month;
+  final String income;
+  final String expense;
+
+  factory MonthTotals.fromJson(Map<String, dynamic> json) {
+    final parts = (json['month'] as String).split('-');
+    return MonthTotals(
+      month: DateTime(int.parse(parts[0]), int.parse(parts[1])),
+      income: json['income'] as String,
+      expense: json['expense'] as String,
+    );
+  }
+}
+
+/// One message in the AI chat.
+class ChatItem {
+  const ChatItem({required this.fromUser, required this.text, this.proposals = const []});
+
+  final bool fromUser;
+  final String text;
+
+  /// Things the assistant suggests saving. Nothing is saved until the user taps Save.
+  final List<Proposal> proposals;
+}
+
+enum ProposalState { waiting, saving, saved, dismissed }
+
+/// A suggested transaction or task from the assistant.
+class Proposal {
+  Proposal(this.data);
+
+  /// Exactly what the server sent: kind = "transaction" or "task", plus its fields.
+  final Map<String, dynamic> data;
+  ProposalState state = ProposalState.waiting;
+
+  bool get isTransaction => data['kind'] == 'transaction';
+}
+
+/// The assistant's answer.
+class ChatReply {
+  const ChatReply(this.text, this.proposals);
+  final String text;
+  final List<Proposal> proposals;
+}

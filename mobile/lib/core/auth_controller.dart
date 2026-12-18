@@ -17,11 +17,18 @@ class AuthController extends ChangeNotifier {
   AuthStatus status = AuthStatus.loading;
   User? user;
 
+  bool _serverLoaded = false;
+
   /// On app start: if a saved token still works, go straight in.
   Future<void> restore() async {
     if (status != AuthStatus.loading) {
       status = AuthStatus.loading;
       notifyListeners();
+    }
+    if (!_serverLoaded) {
+      _serverLoaded = true;
+      final url = await tokenStore.readServerUrl();
+      if (url != null && url.isNotEmpty) api.baseUrl = url;
     }
     final saved = await tokenStore.read();
     if (saved == null) {
@@ -43,6 +50,13 @@ class AuthController extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// Saves a new server address and tries again with it.
+  Future<void> changeServer(String url) async {
+    api.baseUrl = url;
+    await tokenStore.writeServerUrl(url);
+    await restore();
   }
 
   Future<void> signIn({required String email, required String password}) async {
