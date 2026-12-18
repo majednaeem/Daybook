@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.env
+
+# Secrets
+secrets/
+*.pem
+google-services.json
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
