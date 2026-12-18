@@ -312,6 +312,8 @@ def canned(user: User, kind: str) -> str:
         "refusal": "দুঃখিত, এই প্রশ্নে আমি সাহায্য করতে পারছি না।" if bn else "Sorry, I can't help with that request.",
         "too_long": "উত্তরটা অনেক লম্বা হয়ে গেছে। আবার ছোট করে জিজ্ঞেস করুন।" if bn
         else "The answer got too long. Please ask again more briefly.",
+        "slow": "AI উত্তর দিতে অনেক সময় নিচ্ছে, তাই থামিয়ে দিয়েছি। আবার চেষ্টা করুন, বা একবারে একটা কাজ বলুন।" if bn
+        else "The AI was taking too long, so I stopped. Please try again, or ask for one thing at a time.",
         "gave_up": "আমি উত্তরটা শেষ করতে পারিনি। আবার চেষ্টা করুন।" if bn else "I couldn't finish that answer. Please try again.",
     }[kind]
 

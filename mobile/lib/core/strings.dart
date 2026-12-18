@@ -50,6 +50,8 @@ class AppStrings {
   String apiError(ApiException e) => switch (e.kind) {
         ApiErrorKind.network => _t("Can't reach the server. Check your connection.",
             'সার্ভারে সংযোগ করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখুন।'),
+        ApiErrorKind.timeout => _t('The server took too long to answer. Please try again.',
+            'সার্ভার উত্তর দিতে অনেক সময় নিচ্ছে। একটু পরে আবার চেষ্টা করুন।'),
         ApiErrorKind.unauthorized => _t('Wrong access key', 'অ্যাক্সেস কী ভুল'),
         ApiErrorKind.notFound => _t('This item no longer exists', 'এটি আর নেই'),
         ApiErrorKind.conflict => _t('This already exists', 'এটি আগে থেকেই আছে'),

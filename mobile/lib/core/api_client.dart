@@ -11,7 +11,7 @@ import 'models.dart';
 enum ServerStatus { checking, online, offline }
 
 /// Why a request failed, so screens can show a message in the user's language.
-enum ApiErrorKind { network, unauthorized, notFound, conflict, validation, unavailable, server }
+enum ApiErrorKind { network, timeout, unauthorized, notFound, conflict, validation, unavailable, server }
 
 class ApiException implements Exception {
   const ApiException(this.kind, [this.detail]);
@@ -60,7 +60,7 @@ class ApiClient {
     try {
       response = await request().timeout(timeout);
     } on TimeoutException {
-      throw const ApiException(ApiErrorKind.network);
+      throw const ApiException(ApiErrorKind.timeout);
     } on http.ClientException {
       throw const ApiException(ApiErrorKind.network);
     } on Exception {
