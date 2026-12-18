@@ -5,7 +5,7 @@ import 'core/auth_controller.dart';
 import 'core/strings.dart';
 import 'core/theme.dart';
 import 'core/token_store.dart';
-import 'screens/auth/sign_in_screen.dart';
+import 'screens/auth/setup_screen.dart';
 import 'screens/home_shell.dart';
 import 'screens/settings/server_dialog.dart';
 
@@ -50,7 +50,6 @@ class _NbotAppState extends State<NbotApp> {
       _languageSyncedFor = user.id;
       _language = user.language == 'bn' ? AppLanguage.bengali : AppLanguage.english;
     }
-    if (_auth.status == AuthStatus.signedOut) _languageSyncedFor = null;
     setState(() {});
   }
 
@@ -73,7 +72,7 @@ class _NbotAppState extends State<NbotApp> {
     final Widget home = switch (_auth.status) {
       AuthStatus.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
       AuthStatus.unreachable => _UnreachableScreen(strings: strings, auth: _auth),
-      AuthStatus.signedOut => SignInScreen(
+      AuthStatus.needsSetup => SetupScreen(
           auth: _auth, strings: strings, languageButton: languageButton),
       AuthStatus.signedIn => HomeShell(
           strings: strings,
@@ -94,7 +93,7 @@ class _NbotAppState extends State<NbotApp> {
   }
 }
 
-/// Shown when a saved sign-in exists but the server can't be reached.
+/// Shown when the server can't be reached.
 class _UnreachableScreen extends StatelessWidget {
   const _UnreachableScreen({required this.strings, required this.auth});
 
@@ -125,7 +124,6 @@ class _UnreachableScreen extends StatelessWidget {
                 },
                 child: Text(strings.changeServer),
               ),
-              TextButton(onPressed: auth.signOut, child: Text(strings.signOut)),
             ],
           ),
         ),

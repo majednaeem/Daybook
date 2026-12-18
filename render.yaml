@@ -21,6 +21,10 @@ services:
       # Paste Neon's connection string here when Render asks (Render keeps it secret).
       - key: DATABASE_URL
         sync: false
+      # Your private access key: the app asks for it once, on first launch. At least 12 characters.
+      # While it is set, nobody can sign up on your server.
+      - key: OWNER_KEY
+        sync: false
       # A long random secret for sign-in tokens. Render makes one for you.
       - key: JWT_SECRET
         generateValue: true

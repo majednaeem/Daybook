@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 
-/// Shared frame for the sign-in and sign-up screens.
+/// Frame for the first-time setup screen.
 class AuthFrame extends StatelessWidget {
   const AuthFrame({
     super.key,
@@ -86,6 +86,3 @@ class SubmitButton extends StatelessWidget {
     );
   }
 }
-
-final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-bool looksLikeEmail(String v) => _emailPattern.hasMatch(v.trim());

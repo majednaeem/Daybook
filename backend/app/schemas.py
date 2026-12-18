@@ -32,6 +32,12 @@ class RegisterRequest(BaseModel):
         return v
 
 
+class OwnerRequest(BaseModel):
+    key: str = Field(min_length=1, max_length=200)
+    name: str | None = Field(default=None, max_length=100)  # used only the very first time
+    language: Literal["en", "bn"] = "bn"
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)

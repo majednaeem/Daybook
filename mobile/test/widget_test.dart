@@ -12,66 +12,72 @@ Future<void> _start(WidgetTester tester, FakeBackend backend, TokenStore store) 
 }
 
 void main() {
-  testWidgets('signed-out user sees sign in; good password opens the tabs', (tester) async {
+  testWidgets('first launch asks for the access key once, then opens the tabs', (tester) async {
     final store = MemoryTokenStore();
     await _start(tester, FakeBackend(), store);
 
-    expect(find.byKey(const Key('submit')), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('email')), 'naeem@example.com');
-    await tester.enterText(find.byKey(const Key('password')), 'secret123');
+    // No email, no password: only the key (and an optional name).
+    expect(find.byKey(const Key('owner-key')), findsOneWidget);
+    expect(find.text('Email'), findsNothing);
+    expect(find.text('Password'), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('owner-key')), ' the-owner-key ');
+    await tester.enterText(find.byKey(const Key('owner-name')), 'Naeem');
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();
 
     expect(find.text('Hello, Naeem'), findsOneWidget);
     expect(find.text('Server connected'), findsOneWidget);
+    expect(store.ownerKey, 'the-owner-key');
     expect(await store.read(), 'good-token');
     for (final label in ['Home', 'Tasks', 'Finance', 'Insights', 'AI Assistant']) {
       expect(find.widgetWithText(NavigationDestination, label), findsOneWidget);
     }
-  });
-
-  testWidgets('wrong password shows an error and stays on sign in', (tester) async {
-    await _start(tester, FakeBackend(), MemoryTokenStore());
-    await tester.enterText(find.byKey(const Key('email')), 'naeem@example.com');
-    await tester.enterText(find.byKey(const Key('password')), 'wrong-pass');
-    await tester.tap(find.byKey(const Key('submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('Wrong email or password'), findsOneWidget);
-  });
-
-  testWidgets('sign in form validates before calling the server', (tester) async {
-    await _start(tester, FakeBackend(), MemoryTokenStore());
-    await tester.enterText(find.byKey(const Key('email')), 'not-an-email');
-    await tester.tap(find.byKey(const Key('submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter a valid email'), findsOneWidget);
-    expect(find.text('Enter your password'), findsOneWidget);
-  });
-
-  testWidgets('saved token skips sign in; sign out returns to it', (tester) async {
-    final store = MemoryTokenStore('good-token');
-    await _start(tester, FakeBackend(), store);
-    expect(find.text('Hello, Naeem'), findsOneWidget);
-
+    // No sign-out in single-owner mode.
     await tester.tap(find.byKey(const Key('account-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('sign-out')));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('submit')), findsOneWidget);
-    expect(await store.read(), isNull);
+    expect(find.text('Sign out'), findsNothing);
   });
 
-  testWidgets('expired token is cleared and sign in is shown', (tester) async {
-    final store = MemoryTokenStore('expired-token');
+  testWidgets('wrong key shows an error and is not saved', (tester) async {
+    final store = MemoryTokenStore();
     await _start(tester, FakeBackend(), store);
-    expect(find.byKey(const Key('submit')), findsOneWidget);
-    expect(await store.read(), isNull);
+    await tester.enterText(find.byKey(const Key('owner-key')), 'wrong');
+    await tester.tap(find.byKey(const Key('submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong access key'), findsOneWidget);
+    expect(store.ownerKey, isNull);
+  });
+
+  testWidgets('empty key is checked before calling the server', (tester) async {
+    await _start(tester, FakeBackend(), MemoryTokenStore());
+    await tester.tap(find.byKey(const Key('submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the access key'), findsOneWidget);
+  });
+
+  testWidgets('saved token opens the app directly', (tester) async {
+    await _start(tester, FakeBackend(), MemoryTokenStore('good-token'));
+    expect(find.text('Hello, Naeem'), findsOneWidget);
+  });
+
+  testWidgets('expired token is renewed with the saved key, no screen shown', (tester) async {
+    final store = MemoryTokenStore('expired-token', 'the-owner-key');
+    await _start(tester, FakeBackend()..ownerName = 'Naeem'..ownerLanguage = 'en', store);
+    expect(find.text('Hello, Naeem'), findsOneWidget);
+    expect(await store.read(), 'good-token');
+  });
+
+  testWidgets('key changed on the server asks for it again', (tester) async {
+    final store = MemoryTokenStore('expired-token', 'old-key');
+    await _start(tester, FakeBackend(), store);
+    expect(find.byKey(const Key('owner-key')), findsOneWidget);
+    expect(store.ownerKey, isNull);
   });
 
   testWidgets('server down at start shows retry and keeps the token', (tester) async {
     final backend = FakeBackend()..up = false;
-    final store = MemoryTokenStore('good-token');
+    final store = MemoryTokenStore('good-token', 'the-owner-key');
     await _start(tester, backend, store);
     expect(find.text('Server not reachable'), findsOneWidget);
     expect(await store.read(), 'good-token');
@@ -82,39 +88,18 @@ void main() {
     expect(find.text('Hello, Naeem'), findsOneWidget);
   });
 
-  testWidgets('sign up in Bengali creates an account and opens the app in Bengali', (tester) async {
-    await _start(tester, FakeBackend(), MemoryTokenStore());
+  testWidgets('setup in Bengali opens the app in Bengali', (tester) async {
+    final backend = FakeBackend();
+    await _start(tester, backend, MemoryTokenStore());
     await tester.tap(find.byKey(const Key('language-toggle')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('go-sign-up')));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byKey(const Key('name')), 'নাঈম');
-    await tester.enterText(find.byKey(const Key('email')), 'new@example.com');
-    await tester.enterText(find.byKey(const Key('password')), 'secret123');
-    await tester.enterText(find.byKey(const Key('confirm')), 'secret123');
+    await tester.enterText(find.byKey(const Key('owner-key')), 'the-owner-key');
+    await tester.enterText(find.byKey(const Key('owner-name')), 'নাঈম');
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();
 
+    expect(backend.ownerLanguage, 'bn');
     expect(find.text('হ্যালো, নাঈম'), findsOneWidget);
     expect(find.widgetWithText(NavigationDestination, 'কাজ'), findsOneWidget);
-  });
-
-  testWidgets('sign up with a taken email shows a clear error', (tester) async {
-    await _start(tester, FakeBackend(), MemoryTokenStore());
-    await tester.tap(find.byKey(const Key('go-sign-up')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('name')), 'Naeem');
-    await tester.enterText(find.byKey(const Key('email')), 'naeem@example.com');
-    await tester.enterText(find.byKey(const Key('password')), 'secret123');
-    await tester.enterText(find.byKey(const Key('confirm')), 'different1');
-    await tester.tap(find.byKey(const Key('submit')));
-    await tester.pumpAndSettle();
-    expect(find.text("Passwords don't match"), findsOneWidget);
-
-    await tester.enterText(find.byKey(const Key('confirm')), 'secret123');
-    await tester.tap(find.byKey(const Key('submit')));
-    await tester.pumpAndSettle();
-    expect(find.text('An account with this email already exists'), findsOneWidget);
   });
 }

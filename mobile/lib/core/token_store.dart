@@ -8,6 +8,11 @@ abstract class TokenStore {
 
   Future<String?> readServerUrl();
   Future<void> writeServerUrl(String url);
+
+  /// The owner access key, entered once on first launch.
+  Future<String?> readOwnerKey();
+  Future<void> writeOwnerKey(String key);
+  Future<void> clearOwnerKey();
 }
 
 /// Stores the token encrypted with the Android Keystore.
@@ -34,11 +39,22 @@ class SecureTokenStore implements TokenStore {
 
   @override
   Future<void> writeServerUrl(String url) => _storage.write(key: _serverKey, value: url);
+
+  static const _ownerKey = 'owner_key';
+
+  @override
+  Future<String?> readOwnerKey() => _storage.read(key: _ownerKey);
+
+  @override
+  Future<void> writeOwnerKey(String key) => _storage.write(key: _ownerKey, value: key);
+
+  @override
+  Future<void> clearOwnerKey() => _storage.delete(key: _ownerKey);
 }
 
 /// Keeps the token in memory only. Used in tests.
 class MemoryTokenStore implements TokenStore {
-  MemoryTokenStore([this._token]);
+  MemoryTokenStore([this._token, this.ownerKey]);
 
   String? _token;
 
@@ -58,4 +74,15 @@ class MemoryTokenStore implements TokenStore {
 
   @override
   Future<void> writeServerUrl(String url) async => serverUrl = url;
+
+  String? ownerKey;
+
+  @override
+  Future<String?> readOwnerKey() async => ownerKey;
+
+  @override
+  Future<void> writeOwnerKey(String key) async => ownerKey = key;
+
+  @override
+  Future<void> clearOwnerKey() async => ownerKey = null;
 }
