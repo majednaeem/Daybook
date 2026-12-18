@@ -1,4 +1,4 @@
-# Render Blueprint: tells Render how to run the Nbot AI server.
+# Render Blueprint: tells Render how to run the DayBook server.
 # Render reads this file when you choose New -> Blueprint and pick this GitHub repo.
 services:
   - type: web

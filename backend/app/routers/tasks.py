@@ -47,7 +47,13 @@ def list_tasks(
 
 @router.post("", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
 def create_task(body: TaskCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    task = Task(user_id=user.id, title=body.title, priority=body.priority, due_date=body.due_date)
+    task = Task(
+        user_id=user.id,
+        title=body.title,
+        priority=body.priority,
+        due_date=body.due_date,
+        due_time=body.due_time if body.due_date else None,  # a time means nothing without a day
+    )
     db.add(task)
     db.commit()
     db.refresh(task)
@@ -69,6 +75,8 @@ def update_task(
             raise HTTPException(422, f"{field} cannot be empty")
     for field, value in changes.items():
         setattr(task, field, value)
+    if task.due_date is None:
+        task.due_time = None
     db.commit()
     db.refresh(task)
     return task

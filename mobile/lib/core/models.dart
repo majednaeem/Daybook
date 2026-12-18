@@ -31,19 +31,29 @@ class Task {
     required this.priority,
     required this.dueDate,
     required this.isDone,
+    this.dueTime,
   });
 
   final String id;
   final String title;
   final Priority priority;
   final DateTime? dueDate; // date only, no time
+  final String? dueTime; // "12:20", the reminder time (only with a due date)
   final bool isDone;
+
+  /// When the phone should remind you: due date + time, or null.
+  DateTime? get remindAt {
+    if (dueDate == null || dueTime == null) return null;
+    final parts = dueTime!.split(':');
+    return DateTime(dueDate!.year, dueDate!.month, dueDate!.day, int.parse(parts[0]), int.parse(parts[1]));
+  }
 
   factory Task.fromJson(Map<String, dynamic> json) => Task(
         id: json['id'] as String,
         title: json['title'] as String,
         priority: Priority.values.byName(json['priority'] as String),
         dueDate: json['due_date'] == null ? null : DateTime.parse(json['due_date'] as String),
+        dueTime: (json['due_time'] as String?)?.substring(0, 5),
         isDone: json['is_done'] as bool,
       );
 

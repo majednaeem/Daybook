@@ -1,11 +1,11 @@
 {
-    "name": "Nbot AI",
-    "short_name": "Nbot AI",
+    "name": "DayBook",
+    "short_name": "DayBook",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "Nbot AI: personal task and finance assistant.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#13306B",
+    "description": "DayBook: your tasks and money in one place.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

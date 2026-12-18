@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api_client.dart';
 import '../../core/models.dart';
 import '../../core/strings.dart';
+import '../../core/reminders.dart';
 import '../../core/theme.dart';
 import 'task_form_sheet.dart';
 import 'task_tile.dart';
@@ -48,6 +49,7 @@ class _TasksScreenState extends State<TasksScreen> {
     });
     try {
       final tasks = await widget.api.listTasks(done: _showDone);
+      if (!_showDone) Reminders.instance.sync(tasks, title: widget.strings.reminderTitle);
       if (mounted) setState(() => _tasks = tasks);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = widget.strings.apiError(e));
@@ -85,6 +87,8 @@ class _TasksScreenState extends State<TasksScreen> {
           priority: result.priority,
           dueDate: result.dueDate,
           clearDueDate: result.dueDate == null,
+          dueTime: result.dueTime,
+          clearDueTime: result.dueTime == null,
         ));
   }
 

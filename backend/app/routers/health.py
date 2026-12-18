@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.database import get_db
 
 router = APIRouter(tags=["health"])
-logger = logging.getLogger("nbot.health")
+logger = logging.getLogger("daybook.health")
 
 
 @router.get("/health")

@@ -15,11 +15,11 @@ from app.database import get_db
 from app.deps import get_current_user
 from app.models import User
 from app.config import get_settings
-from app.schemas import AuthResponse, LoginRequest, OwnerRequest, RegisterRequest, UserOut
+from app.schemas import AuthResponse, LoginRequest, OwnerRequest, ProfileUpdate, RegisterRequest, UserOut
 from app.security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-logger = logging.getLogger("nbot.auth")
+logger = logging.getLogger("daybook.auth")
 
 
 def _auth_response(user: User) -> AuthResponse:
@@ -75,7 +75,7 @@ def owner(body: OwnerRequest, db: Session = Depends(get_db)) -> AuthResponse:
     if user is None:
         user = User(
             name=(body.name or "").strip() or "Owner",
-            email="owner@nbot.local",
+            email="owner@daybook.local",
             password_hash=hash_password(secrets.token_urlsafe(32)),  # nobody knows it: no password sign-in
             language=body.language,
         )
@@ -122,4 +122,16 @@ def login(body: LoginRequest, db: Session = Depends(get_db)) -> AuthResponse:
 
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)) -> User:
+    return user
+
+
+@router.patch("/me", response_model=UserOut)
+def update_me(body: ProfileUpdate, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> User:
+    """Change your name or language (the app's "Your name" setting)."""
+    if body.name is not None:
+        user.name = body.name
+    if body.language is not None:
+        user.language = body.language
+    db.commit()
+    db.refresh(user)
     return user

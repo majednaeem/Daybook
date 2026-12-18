@@ -6,7 +6,7 @@ import '../../core/models.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 
-/// Chart colors from the Nbot theme: green for income, coral for expense.
+/// Chart colors from the DayBook theme: green for income, coral for expense.
 class ChartColors {
   static Color income(BuildContext c) => c.nb.green;
   static Color expense(BuildContext c) => c.nb.coral;

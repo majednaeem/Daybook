@@ -7,7 +7,7 @@ import '../../core/models.dart';
 import '../../core/strings.dart';
 import '../../core/theme.dart';
 
-/// Chat with Nbot. Suggestions (new expense, new task) appear as cards;
+/// Chat with DayBook AI. Suggestions (new expense, new task) appear as cards;
 /// they are saved only when the user taps Save.
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key, required this.strings, required this.api, this.onSaved});
@@ -116,6 +116,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           title: d['title'] as String,
           priority: Priority.values.byName(d['priority'] as String),
           dueDate: d['due_date'] == null ? null : DateTime.parse(d['due_date'] as String),
+          dueTime: d['due_time'] as String?,
         );
       }
       if (!mounted) return;
@@ -171,7 +172,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Nbot', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                const Text('DayBook AI', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
                 Text(s.assistantTagline, style: TextStyle(fontSize: 12, color: c.muted)),
               ]),
             ),
@@ -235,7 +236,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _send(),
                   decoration: InputDecoration(
-                    hintText: s.askNbot,
+                    hintText: s.askAi,
                     counterText: '',
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(26)),
                     enabledBorder: OutlineInputBorder(
@@ -298,7 +299,7 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-/// A suggestion from Nbot with Save / No buttons.
+/// A suggestion from DayBook AI with Save / No buttons.
 class _ProposalCard extends StatelessWidget {
   const _ProposalCard({
     required this.proposal,
@@ -333,6 +334,7 @@ class _ProposalCard extends StatelessWidget {
       lines = [
         '${s.priority}: ${s.priorityName(Priority.values.byName(d['priority'] as String))}',
         '${s.dueDate}: ${d['due_date'] == null ? s.noDueDate : friendlyDate(DateTime.parse(d['due_date'] as String), s)}',
+        if (d['due_time'] != null) '${s.remindAt}: ${friendlyTime(d['due_time'] as String, s)}',
       ];
     }
 

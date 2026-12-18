@@ -1,5 +1,5 @@
 # Builds the Android app (APK) on GitHub's computers and publishes it as a Release.
-# Download it from: Releases -> the newest "Nbot AI ..." -> nbot-ai.apk
+# Download it from: Releases -> the newest "DayBook ..." -> daybook.apk
 name: Android APK
 
 on:
@@ -46,18 +46,18 @@ jobs:
             sleep $((attempt * 60))
           done
           exit 1
-      - run: cp build/app/outputs/flutter-apk/app-release.apk nbot-ai.apk
+      - run: cp build/app/outputs/flutter-apk/app-release.apk daybook.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: nbot-ai-apk
-          path: mobile/nbot-ai.apk
+          name: daybook-apk
+          path: mobile/daybook.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Nbot AI (build ${{ github.run_number }})
+          name: DayBook (build ${{ github.run_number }})
           body: |
             Android app built from commit ${{ github.sha }}.
-            Download nbot-ai.apk below and open it on your phone to install.
+            Download daybook.apk below and open it on your phone to install.
             After installing, set the server address on the sign-in screen.
-          files: mobile/nbot-ai.apk
+          files: mobile/daybook.apk
           make_latest: true

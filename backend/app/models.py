@@ -1,7 +1,7 @@
-"""The six database tables of Nbot AI version 1."""
+"""The database tables of DayBook."""
 
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -13,6 +13,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    Time,
     UniqueConstraint,
     Uuid,
 )
@@ -46,6 +47,8 @@ class Task(Base):
     title: Mapped[str] = mapped_column(String(200))
     priority: Mapped[str] = mapped_column(String(10), default="medium")
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Time of day for the reminder on the phone (needs a due_date).
+    due_time: Mapped[time | None] = mapped_column(Time, nullable=True)
     is_done: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 

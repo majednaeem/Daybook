@@ -10,7 +10,7 @@ Future<FakeBackend> _openTasks(WidgetTester tester, [void Function(FakeBackend)?
   final backend = FakeBackend();
   setup?.call(backend);
   usePhoneScreen(tester);
-  await tester.pumpWidget(NbotApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
+  await tester.pumpWidget(DayBookApp(apiClient: backend.client(), tokenStore: MemoryTokenStore('good-token')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('tab-1')));
   await tester.pumpAndSettle();
@@ -98,5 +98,22 @@ void main() {
     await _openTasks(tester, (b) => b.addTask('Late one', due: '2020-01-01'));
     expect(find.textContaining('Overdue'), findsWidgets);
   });
-}
 
+  testWidgets('a task with a reminder time shows it', (tester) async {
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    final due = '${tomorrow.year}-${tomorrow.month.toString().padLeft(2, '0')}-${tomorrow.day.toString().padLeft(2, '0')}';
+    await _openTasks(tester, (b) => b.addTask('Bus to class', due: due, time: '12:20'));
+    expect(find.textContaining('12:20 PM'), findsOneWidget);
+  });
+
+  testWidgets('a new task from + is sent without a time unless one is picked', (tester) async {
+    final backend = await _openTasks(tester);
+    await tester.tap(find.byKey(const Key('add-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('task-time')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('task-title')), 'Read');
+    await tester.tap(find.byKey(const Key('save-new')));
+    await tester.pumpAndSettle();
+    expect(backend.lastTaskBody!['due_time'], isNull);
+  });
+}

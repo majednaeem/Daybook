@@ -60,6 +60,19 @@ String monthTitle(DateTime month, AppStrings s) {
   return s.isBengali ? toBengaliDigits(text) : text;
 }
 
+/// "12:20" -> "12:20 PM" (Bengali digits in Bengali).
+String friendlyTime(String hhmm, AppStrings s) {
+  final parts = hhmm.split(':');
+  final h = int.parse(parts[0]);
+  final m = parts[1].padLeft(2, '0');
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  final text = '$h12:$m ${h < 12 ? 'AM' : 'PM'}';
+  return s.isBengali ? toBengaliDigits(text) : text;
+}
+
+/// TimeOfDay-like hour and minute -> "09:05", the format the server stores.
+String hhmm(int hour, int minute) => '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
 /// "Friday, 18 December" / "শুক্রবার, ১৮ ডিসেম্বর"
 String longDate(DateTime d, AppStrings s) {
   final text = '${s.weekday(d.weekday)}, ${d.day} ${s.monthLong(d.month)}';

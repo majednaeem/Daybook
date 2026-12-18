@@ -1,7 +1,7 @@
 """Request and response shapes, with input validation."""
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 from datetime import date as date_type
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -36,6 +36,21 @@ class OwnerRequest(BaseModel):
     key: str = Field(min_length=1, max_length=200)
     name: str | None = Field(default=None, max_length=100)  # used only the very first time
     language: Literal["en", "bn"] = "bn"
+
+
+class ProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    language: Literal["en", "bn"] | None = None
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        v = v.strip()
+        if not v:
+            raise ValueError("Name cannot be empty")
+        return v
 
 
 class LoginRequest(BaseModel):
@@ -78,6 +93,7 @@ class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     priority: Priority = "medium"
     due_date: date | None = None
+    due_time: time | None = None  # reminder time on the phone, like 12:20
 
     @field_validator("title")
     @classmethod
@@ -94,6 +110,7 @@ class TaskUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     priority: Priority | None = None
     due_date: date | None = None
+    due_time: time | None = None
     is_done: bool | None = None
 
     @field_validator("title")
@@ -114,6 +131,7 @@ class TaskOut(BaseModel):
     title: str
     priority: str
     due_date: date | None
+    due_time: time | None
     is_done: bool
     created_at: datetime
 

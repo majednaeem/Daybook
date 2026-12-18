@@ -13,7 +13,7 @@ from app.routers import assistant, auth, budgets, categories, health, tasks, tra
 settings = get_settings()
 settings.check_production_safety()
 setup_logging(settings.log_level)
-logger = logging.getLogger("nbot")
+logger = logging.getLogger("daybook")
 
 app = FastAPI(title=settings.app_name, version=settings.app_version)
 
