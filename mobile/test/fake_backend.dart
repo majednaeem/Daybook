@@ -14,10 +14,12 @@ const fakeUser = {
   'created_at': '2026-12-18T10:00:00Z',
 };
 
-/// A fake backend: one registered user, password "secret123", token "good-token".
+/// A fake backend in single-owner mode: access key "the-owner-key", token "good-token".
 class FakeBackend {
   bool up = true;
-  final registered = <String>{'naeem@example.com'};
+  String ownerKey = 'the-owner-key';
+  String? ownerName;
+  String? ownerLanguage;
 
 
   // ---------- tasks ----------
@@ -243,21 +245,14 @@ class FakeBackend {
           ? _json(200, fakeUser)
           : _json(401, {'detail': 'Not signed in'});
     }
-    final body = jsonDecode(r.body) as Map<String, dynamic>;
-    if (path.endsWith('/auth/login')) {
-      final ok = registered.contains(body['email']) && body['password'] == 'secret123';
-      return ok
-          ? _json(200, {'access_token': 'good-token', 'user': fakeUser})
-          : _json(401, {'detail': 'Wrong email or password'});
-    }
-    if (path.endsWith('/auth/register')) {
-      if (registered.contains(body['email'])) {
-        return _json(409, {'detail': 'An account with this email already exists'});
-      }
-      registered.add(body['email'] as String);
-      return _json(201, {
+    if (path.endsWith('/auth/owner')) {
+      final body = jsonDecode(r.body) as Map<String, dynamic>;
+      if (body['key'] != ownerKey) return _json(401, {'detail': 'Wrong access key'});
+      ownerName ??= (body['name'] as String?)?.isNotEmpty == true ? body['name'] as String : 'Owner';
+      ownerLanguage ??= body['language'] as String? ?? 'bn';
+      return _json(200, {
         'access_token': 'good-token',
-        'user': {...fakeUser, 'name': body['name'], 'email': body['email'], 'language': body['language']},
+        'user': {...fakeUser, 'name': ownerName, 'language': ownerLanguage},
       });
     }
     return _json(404, {'detail': 'Not Found'});

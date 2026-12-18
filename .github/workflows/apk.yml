@@ -29,7 +29,12 @@ jobs:
           channel: stable
       - name: Check the online server (wakes it up; informational only)
         continue-on-error: true
-        run: curl -sS -m 120 https://nbot-ai-api.onrender.com/api/v1/health
+        run: |
+          curl -sS -m 120 https://nbot-ai-api.onrender.com/api/v1/health; echo
+          echo "CORS check for Chrome testing (should show access-control-allow-origin):"
+          curl -sS -m 60 -o /dev/null -D - -X OPTIONS -H "Origin: http://localhost:5555" \
+            -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type" \
+            https://nbot-ai-api.onrender.com/api/v1/auth/owner | grep -iE "^HTTP|access-control-allow-origin" || true
       - run: flutter pub get
       - run: flutter test
       # Maven Central sometimes answers "429 Too Many Requests" to GitHub's computers. Wait and try again.

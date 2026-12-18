@@ -143,7 +143,7 @@ void main() {
     expect(backend.chat, isEmpty);
   });
 
-  testWidgets('server address can be changed on the sign-in screen and is remembered', (tester) async {
+  testWidgets('server address can be changed on the setup screen and is remembered', (tester) async {
     final backend = FakeBackend();
     final store = MemoryTokenStore();
     final api = backend.client();

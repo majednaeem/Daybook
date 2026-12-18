@@ -78,7 +78,7 @@ class ApiClient {
         401 => ApiErrorKind.unauthorized,
         404 => ApiErrorKind.notFound,
         409 => ApiErrorKind.conflict,
-        503 => ApiErrorKind.unavailable,
+        429 || 503 => ApiErrorKind.unavailable, // the server explains why in `detail`
         422 => ApiErrorKind.validation,
         _ => ApiErrorKind.server,
       },
@@ -104,26 +104,13 @@ class ApiClient {
     }
   }
 
-  Future<AuthResult> register({
-    required String name,
-    required String email,
-    required String password,
-    required String language,
-  }) async {
+  /// Single-owner mode: trade the access key for a sign-in token.
+  /// [name] and [language] are used only when the server creates the owner the first time.
+  Future<AuthResult> ownerLogin({required String key, String? name, String language = 'bn'}) async {
     final body = await _send(() => _http.post(
-          _uri('/auth/register'),
+          _uri('/auth/owner'),
           headers: _headers,
-          body: jsonEncode(
-              {'name': name, 'email': email, 'password': password, 'language': language}),
-        ));
-    return _authResult(body);
-  }
-
-  Future<AuthResult> login({required String email, required String password}) async {
-    final body = await _send(() => _http.post(
-          _uri('/auth/login'),
-          headers: _headers,
-          body: jsonEncode({'email': email, 'password': password}),
+          body: jsonEncode({'key': key, 'name': ?name, 'language': language}),
         ));
     return _authResult(body);
   }

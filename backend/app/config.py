@@ -25,6 +25,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60 * 24 * 7  # 7 days
 
+    # Single-owner mode: the secret the app sends once to get in (no sign-up, no password).
+    # When set, sign-up is closed, so nobody else can create an account on your server.
+    owner_key: str = ""
+
     # AI assistant. Empty key = the assistant is switched off (the rest of the app still works).
     # gemini: Google's Gemini, has a free tier. anthropic: Claude, paid.
     ai_provider: str = "gemini"
@@ -60,6 +64,8 @@ class Settings(BaseSettings):
         """Refuse to start in production with the development secret."""
         if self.app_env == "production" and self.jwt_secret == DEV_JWT_SECRET:
             raise RuntimeError("Set JWT_SECRET to a long random value before running in production.")
+        if self.owner_key and len(self.owner_key) < 12:
+            raise RuntimeError("OWNER_KEY is too short. Use at least 12 characters (longer is safer).")
 
 
 @lru_cache

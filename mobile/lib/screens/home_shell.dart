@@ -63,7 +63,6 @@ class _HomeShellState extends State<HomeShell> {
           PopupMenuButton<String>(
             key: const Key('account-menu'),
             onSelected: (value) {
-              if (value == 'sign-out') widget.auth.signOut();
               if (value == 'server') _changeServer();
             },
             itemBuilder: (_) => [
@@ -71,11 +70,6 @@ class _HomeShellState extends State<HomeShell> {
                 key: const Key('server-menu'),
                 value: 'server',
                 child: Text(s.serverAddress),
-              ),
-              PopupMenuItem(
-                key: const Key('sign-out'),
-                value: 'sign-out',
-                child: Text(s.signOut),
               ),
             ],
           ),

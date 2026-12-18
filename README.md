@@ -79,8 +79,7 @@ flutter pub get
 flutter run --dart-define-from-file=env/dev.json
 ```
 
-You'll see the sign-in screen. Tap **Create account**, fill it in, and the app opens on Home with "Hello, your name" and a green "Server connected" dot.
-Close and reopen the app: you stay signed in. Use the ⋮ menu → **Sign out** to sign out.
+Set `OWNER_KEY` in `backend/.env` (12+ characters) for a local server. The app shows a one-time setup screen: enter that key and it opens on Home with "Hello, your name" and a green "Server connected" dot. Close and reopen the app: it remembers the key.
 
 ### 3. Run the tests
 
@@ -101,6 +100,10 @@ flutter test
 4. In the app, tap **Server address** under the sign-in form and enter `http://192.168.0.105:8000`.
 
 The app uses plain `http://` on your home network (`usesCleartextTraffic` in `AndroidManifest.xml`). Don't use it on public Wi-Fi; switch to `https://` when the server is hosted.
+
+### Single-owner mode (no sign-up, no password)
+
+Set `OWNER_KEY` (12+ characters) on the server. The app asks for it once on first launch, keeps it in secure storage and renews its token with it silently. While `OWNER_KEY` is set, sign-up is closed; the oldest existing account (or a new one) is the owner. Ten wrong keys in 15 minutes lock key entry for 15 minutes. Guide: [docs/owner-mode-bn.md](docs/owner-mode-bn.md).
 
 ### Online server (Render + Neon)
 
