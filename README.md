@@ -123,14 +123,6 @@ cd mobile && flutter analyze && flutter test
 
 Every push runs both test suites, and every change under `mobile/` builds a new APK and publishes it as a release.
 
-## Guides
-
-- [Beginner guide, step by step (Bengali)](docs/bn-guide.md)
-- [Deploy to Render + Neon (Bengali)](docs/deploy-render-neon-bn.md)
-- [Set up Groq for fast AI (Bengali)](docs/groq-bn.md)
-- [Free Gemini key (Bengali)](docs/free-ai-gemini-bn.md)
-- [Single-owner mode (Bengali)](docs/owner-mode-bn.md)
-
 ## Privacy
 
 - Secrets live only in the server environment, never in the code.
