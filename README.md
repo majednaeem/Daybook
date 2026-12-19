@@ -139,4 +139,4 @@ Every push runs both test suites, and every change under `mobile/` builds a new 
 
 ---
 
-<p align="center">Made by <b>Naeem</b></p>
+<p align="center">Made by <a href="https://github.com/majednaeem"><b>Naeem</b></a></p>
